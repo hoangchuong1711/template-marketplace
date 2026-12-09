@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% load folio %}
+
+{% block content %}
+  <div class="page-heading">
+    <p class="eyebrow">CHIA SẺ THIẾT KẾ BẠN YÊU THÍCH</p>
+
+    <h1>Không gian Affiliate</h1>
+    <p>Giới thiệu template, theo dõi kết quả.</p>
+  </div>
+
+  <div class="notice warning">
+    Lịch sử có dữ liệu mô phỏng. Hoa hồng là số tiền ghi nhận; không có chuyển tiền thật.
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <span>Click hợp lệ</span>
+      <strong>{{ clicks }}</strong>
+    </div>
+
+    <div class="kpi">
+      <span>Đơn chuyển đổi</span>
+      <strong>{{ conversions }}</strong>
+    </div>
+
+    <div class="kpi">
+      <span>Hoa hồng ghi nhận</span>
+      <strong>{{ commission|vnd }}</strong>
+    </div>
+  </div>
+
+  <section class="panel mb-4">
+    <h2>Tạo link giới thiệu</h2>
+    <p>Mã của bạn: <strong> {{ user.affiliate_code|default:'Chưa được cấp mã' }} </strong></p>
+
+    {% if user.affiliate_code %}
+      <div class="field">
+        <label for="affiliate-product">Chọn template</label>
+        <select id="affiliate-product">
+          {% for product in products %}
+            <option value="{{ base_url }}{% url 'detail' product.slug %}?ref={{ user.affiliate_code|urlencode }}&utm_source=newsletter">
+              {{ product.current_version.title }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <label for="affiliate-link">Link giới thiệu</label>
+      <input id="affiliate-link" readonly>
+      <button type="button" class="btn btn-primary mt-3" id="copy-link">Sao chép link</button>
+      <span id="copy-status" role="status"></span>
+    {% else %}
+      <p>Liên hệ quản trị viên để được cấp mã giới thiệu.</p>
+    {% endif %}
+    <p class="help-text mt-3">Click lặp được khử trùng trong 30 phút. Tự giới thiệu sản phẩm của mình không hưởng hoa hồng.</p>
+  </section>
+
+  <h2>Lịch sử hoa hồng</h2>
+
+  <div class="table-panel">
+    <table>
+      <thead>
+        <tr>
+          <th>Template</th>
+          <th>Ngày ghi nhận</th>
+          <th>Hoa hồng</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td>
+              {{ item.title }}
+
+              {% if item.order.is_simulated %}
+                <small class="simulated">Mô phỏng</small>
+              {% endif %}
+            </td>
+            <td>{{ item.order.paid_at|date:'d/m/Y' }}</td>
+            <td>{{ item.affiliate_amount|vnd }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="3">Chưa có chuyển đổi. Chọn template và chia sẻ link để bắt đầu.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

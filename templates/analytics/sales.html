@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% load folio %}
+
+{% block content %}
+  <div class="page-heading">
+    <p class="eyebrow">HIỂU THIẾT KẾ CỦA BẠN</p>
+
+    <h1>Doanh số của tôi</h1>
+    <p>Chỉ ghi nhận những đơn đã thanh toán.</p>
+  </div>
+
+  <form class="filter-panel report-filter">
+    {% include 'includes/form.html' %}
+
+    <div class="filter-actions">
+      <button class="btn btn-primary">Áp dụng</button>
+      <a href="{% url 'sales' %}">Đặt lại</a>
+    </div>
+  </form>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <span>Doanh số</span>
+      <strong>{{ total|vnd }}</strong>
+    </div>
+
+    <div class="kpi">
+      <span>Phần tác giả (70%)</span>
+      <strong>{{ earnings|vnd }}</strong>
+    </div>
+
+    <div class="kpi">
+      <span>Đơn đã thanh toán</span>
+      <strong>{{ count }}</strong>
+    </div>
+  </div>
+  <p class="help-text">Dữ liệu mẫu có nhãn mô phỏng. Số tiền được ghi nhận, không phải khoản đã chuyển cho tác giả.</p>
+
+  <div class="table-panel">
+    <table>
+      <thead>
+        <tr>
+          <th>Template</th>
+          <th>Ngày thanh toán</th>
+          <th>Doanh số</th>
+          <th>Phần tác giả</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td>
+              {{ item.title }}
+
+              {% if item.order.is_simulated %}
+                <small class="simulated">Mô phỏng</small>
+              {% endif %}
+            </td>
+            <td>{{ item.order.paid_at|date:'d/m/Y' }}</td>
+            <td>{{ item.unit_price_vnd|vnd }}</td>
+            <td>{{ item.author_amount|vnd }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="4">Chưa có doanh số trong khoảng thời gian này.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
