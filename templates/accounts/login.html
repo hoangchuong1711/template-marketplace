@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="auth-layout">
+    <div class="auth-intro">
+      <p class="eyebrow">CHÀO MỪNG TRỞ LẠI</p>
+
+      <h1>Ý tưởng tiếp theo <br> đang chờ bạn.</h1>
+      <p>Đăng nhập để tiếp tục khám phá, quản lý đơn hàng và thư viện template của bạn.</p>
+
+      <div class="auth-graphic">
+        ✳
+        <span>Make it yours.</span>
+      </div>
+    </div>
+
+    <section class="panel auth-form">
+      <h2>Đăng nhập</h2>
+      <p>Tiếp tục hành trình sáng tạo của bạn.</p>
+
+      <form method="post">
+        {% csrf_token %}
+        {% include 'includes/form.html' %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-primary w-100">Đăng nhập →</button>
+      </form>
+      <p class="mt-4">
+        Chưa có tài khoản?
+        <a href="{% url 'register' %}">Đăng ký miễn phí</a>
+      </p>
+    </section>
+  </div>
+{% endblock %}

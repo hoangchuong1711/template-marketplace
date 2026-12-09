@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% load folio %}
+
+{% block content %}
+  <div class="page-heading">
+    <a href="{% url 'orders' %}">← Đơn hàng của tôi</a>
+
+    <h1>{{ title }}</h1>
+    <p>Đơn {{ order }} · {{ order.created_at|date:'d/m/Y H:i' }}</p>
+  </div>
+
+  {% if order.is_simulated %}
+    <div class="notice warning">
+      Dữ liệu mô phỏng để trình diễn giao diện. Không phải giao dịch VNPay thực tế và không cấp quyền tải thật.
+    </div>
+  {% endif %}
+
+  <div class="panel mb-4">
+    <span class="status status-{{ order.status }}">{{ order.get_status_display }}</span>
+
+    {% if order.status == 'pending' %}
+      <h2 class="mt-3">Đang chờ xác nhận</h2>
+      <p>Quyền tải chỉ được cấp sau khi thanh toán được xác minh.</p>
+    {% elif order.status == 'paid' %}
+      <h2 class="mt-3">Thông tin thanh toán đã được ghi nhận</h2>
+      <a href="{% url 'library' %}">Mở thư viện →</a>
+    {% else %}
+      <h2 class="mt-3">Đơn hàng chưa được thanh toán</h2>
+      <p>Bạn có thể quay lại khám phá những thiết kế khác.</p>
+    {% endif %}
+
+    {% if not result %}
+      <p class="mt-3">
+        <a href="{% url 'payment_result' order.pk %}">Xem kết quả thanh toán ↗</a>
+      </p>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <h2>Chi tiết đơn hàng</h2>
+
+    {% for item in order.items.all %}
+      <div class="summary-line">
+        <div>
+          <strong>{{ item.title }}</strong>
+          <p>Phiên bản {{ item.version.version_label }}</p>
+        </div>
+        <strong>{{ item.unit_price_vnd|vnd }}</strong>
+      </div>
+    {% endfor %}
+    <hr>
+
+    <div class="summary-line total">
+      <span>Tổng cộng</span>
+      <strong>{{ order.total_vnd|vnd }}</strong>
+    </div>
+
+    <div class="button-row mt-4">
+      <button class="btn btn-outline-secondary" disabled>Tải chứng từ PDF · Chưa mở</button>
+
+      {% if order.status != 'paid' %}
+        <button class="btn btn-outline-secondary" disabled>Thử thanh toán lại · Chưa mở</button>
+        <button class="btn btn-outline-secondary" disabled>Hủy đơn · Chờ tích hợp đối soát</button>
+      {% endif %}
+    </div>
+  </div>
+
+  <h2 class="mt-4">Lịch sử thanh toán</h2>
+
+  <div class="table-panel">
+    <table>
+      <thead>
+        <tr>
+          <th>Tham chiếu</th>
+          <th>Trạng thái</th>
+          <th>Thời gian</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for attempt in order.attempts.all %}
+          <tr>
+            <td>{{ attempt.merchant_reference }}</td>
+            <td>{{ attempt.get_status_display }}</td>
+            <td>{{ attempt.resolved_at|date:'d/m/Y H:i'|default:'Đang chờ' }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="3">Chưa có lần thanh toán nào.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

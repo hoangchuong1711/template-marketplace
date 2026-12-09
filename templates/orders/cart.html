@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% load folio static %}
+
+{% block content %}
+  <div class="page-heading">
+    <p class="eyebrow">TỪ Ý TƯỞNG ĐẾN WEBSITE</p>
+
+    <h1>Giỏ hàng của bạn</h1>
+    <p>Mỗi template là một khởi đầu mới.</p>
+  </div>
+
+  {% if changed %}
+    <div class="notice warning">
+      Có sản phẩm thay đổi giá, phiên bản hoặc không còn khả dụng. Kiểm tra danh sách mới bên dưới.
+
+      <form method="post" action="{% url 'refresh_cart' %}">
+        {% csrf_token %}
+        <button class="btn btn-outline-secondary mt-2">Xác nhận cập nhật giỏ</button>
+      </form>
+    </div>
+  {% endif %}
+
+  {% if products %}
+    <div class="checkout-layout">
+      <section class="panel">
+        {% for product in products %}
+          <div class="cart-row">
+            <img src="{% static product.current_version.image_path %}" alt="{{ product.current_version.title }}">
+
+            <div>
+              <h3>
+                <a href="{% url 'detail' product.slug %}">{{ product.current_version.title }}</a>
+              </h3>
+              <p>{{ product.category }} · v {{ product.current_version.version_label }}</p>
+
+              <form method="post" action="{% url 'remove_cart' product.pk %}">
+                {% csrf_token %}
+                <button class="text-button">Xóa khỏi giỏ</button>
+              </form>
+            </div>
+            <strong>{{ product.current_version.price_vnd|vnd }}</strong>
+          </div>
+        {% endfor %}
+      </section>
+
+      <aside class="panel">
+        <h2>Tóm tắt giỏ hàng</h2>
+
+        <div class="summary-line">
+          <span>{{ products|length }} template</span>
+          <strong>{{ total|vnd }}</strong>
+        </div>
+        <hr>
+
+        <div class="summary-line total">
+          <span>Tổng cộng</span>
+          <strong>{{ total|vnd }}</strong>
+        </div>
+        <a class="btn btn-primary w-100 mt-4" href="{% url 'checkout' %}">Tiếp tục thanh toán →</a>
+        <p class="help-text mt-3">Mỗi sản phẩm một license cho một dự án. Có thể mua lại cho dự án khác.</p>
+      </aside>
+    </div>
+  {% else %}
+    {% include 'includes/empty.html' with empty_message='Giỏ hàng đang trống. Hãy chọn một template phù hợp với bạn.' %}
+  {% endif %}
+{% endblock %}

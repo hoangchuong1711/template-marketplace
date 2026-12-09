@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="auth-layout">
+    <div class="auth-intro">
+      <p class="eyebrow">MỘT KHỞI ĐẦU MỚI</p>
+
+      <h1>Tạo nên điều <br> mang dấu ấn bạn.</h1>
+      <p>Tạo tài khoản để lưu đơn hàng, truy cập thư viện và quản lý giấy phép của bạn.</p>
+
+      <div class="auth-graphic">
+        ◈
+        <span>Your ideas, online.</span>
+      </div>
+    </div>
+
+    <section class="panel auth-form">
+      <h2>Tạo tài khoản</h2>
+      <p>Chỉ một bước để bắt đầu.</p>
+
+      <form method="post">
+        {% csrf_token %}
+        {% include 'includes/form.html' %}
+        <button class="btn btn-primary w-100">Tạo tài khoản →</button>
+      </form>
+      <p class="mt-4">
+        Đã có tài khoản?
+        <a href="{% url 'login' %}">Đăng nhập</a>
+      </p>
+    </section>
+  </div>
+{% endblock %}

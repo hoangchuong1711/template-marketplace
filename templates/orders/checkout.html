@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load folio %}
+
+{% block content %}
+  <div class="page-heading">
+    <p class="eyebrow">GIỎ HÀNG / XÁC NHẬN</p>
+
+    <h1>Gần hơn với website của bạn</h1>
+    <p>Kiểm tra thiết kế và quyền sử dụng trước khi thanh toán.</p>
+  </div>
+
+  <div class="checkout-layout">
+    <section class="panel">
+      <h2>Thông tin đơn hàng</h2>
+      <p>{{ user.email }}</p>
+
+      {% for product in products %}
+        <div class="summary-line">
+          <div>
+            <strong>{{ product.current_version.title }}</strong>
+            <p>Phiên bản {{ product.current_version.version_label }} · Một dự án</p>
+          </div>
+          <strong>{{ product.current_version.price_vnd|vnd }}</strong>
+        </div>
+      {% endfor %}
+      <hr>
+
+      <h3>Quyền sử dụng</h3>
+      <p>
+        Quyền sử dụng không độc quyền cho một website / domain. Bạn được chỉnh sửa template, không được bán lại nguyên gói. Mỗi đơn giữ phiên bản đã mua.
+      </p>
+      <label class="check-label">
+        <input type="checkbox" disabled>
+        Tôi đã đọc điều khoản quyền sử dụng (mở khi thanh toán khả dụng).
+      </label>
+    </section>
+
+    <aside class="panel">
+      <h2>Thanh toán</h2>
+
+      <div class="summary-line total">
+        <span>Tổng cộng</span>
+        <strong>{{ total|vnd }}</strong>
+      </div>
+
+      <div class="notice warning mt-4">
+        {{ notice }}
+      </div>
+      <button class="btn btn-primary w-100" disabled>Thanh toán qua VNPay Sandbox</button>
+      <p class="help-text mt-3">Chưa phát sinh giao dịch hoặc quyền tải.</p>
+      <a href="{% url 'cart' %}">← Quay lại giỏ hàng</a>
+    </aside>
+  </div>
+{% endblock %}
