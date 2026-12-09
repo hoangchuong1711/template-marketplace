@@ -1,0 +1,125 @@
+import uuid
+from datetime import timedelta
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Q, F
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.text import slugify
+from django.views.decorators.http import require_http_methods
+from accounts.models import User
+from analytics.models import AffiliateClick, AuditLog
+from .forms import CatalogFilterForm, DraftForm
+from .models import Category, Product, ProductVersion
+
+
+def public_products():
+    return Product.objects.filter(is_listed=True, current_version__status='approved',
+        current_version__product_id=F('pk')).select_related('category', 'author', 'current_version')
+
+
+def home(request):
+    products = public_products()
+    return render(request, 'catalog/home.html', {'title': 'Khởi đầu đẹp cho ý tưởng của bạn',
+        'categories': Category.objects.all(), 'products': products.filter(current_version__price_vnd__gt=0)[:6],
+        'free_products': products.filter(current_version__price_vnd=0)[:3]})
+
+
+def catalog(request, free=False):
+    form = CatalogFilterForm(request.GET)
+    products = public_products()
+    if free:
+        products = products.filter(current_version__price_vnd=0)
+    if form.is_valid():
+        data = form.cleaned_data
+        if data['q']:
+            products = products.filter(Q(current_version__title__icontains=data['q']) | Q(current_version__description__icontains=data['q']))
+        if data['category']:
+            products = products.filter(category=data['category'])
+        if data['minimum'] is not None:
+            products = products.filter(current_version__price_vnd__gte=data['minimum'])
+        if data['maximum'] is not None:
+            products = products.filter(current_version__price_vnd__lte=data['maximum'])
+        if data['kind'] == 'free':
+            products = products.filter(current_version__price_vnd=0)
+        elif data['kind'] == 'paid':
+            products = products.filter(current_version__price_vnd__gt=0)
+        sorting = {'price': 'current_version__price_vnd', '-price': '-current_version__price_vnd'}
+        products = products.order_by(sorting.get(data['sort'], '-current_version__created_at'), 'pk')
+    else:
+        products = products.none()
+    query = request.GET.copy()
+    query.pop('page', None)
+    return render(request, 'catalog/catalog.html', {'title': 'Tài nguyên miễn phí' if free else 'Khám phá template',
+        'form': form, 'page': Paginator(products, 12).get_page(request.GET.get('page')), 'query': query.urlencode(), 'free': free})
+
+
+def detail(request, slug):
+    product = get_object_or_404(public_products(), slug=slug)
+    code = request.GET.get('ref')
+    if code:
+        affiliate = User.objects.filter(affiliate_code=code, groups__name='Affiliate', is_active=True).first()
+        if affiliate and affiliate.pk != product.author_id and affiliate.pk != request.user.pk:
+            if not request.session.session_key:
+                request.session.create()
+            now = timezone.now()
+            request.session['affiliate'] = {'id': affiliate.pk, 'time': now.isoformat()}
+            clicks = AffiliateClick.objects.filter(affiliate=affiliate, product=product,
+                session_identifier=request.session.session_key, occurred_at__gte=now-timedelta(minutes=30))
+            if not clicks.exists():
+                AffiliateClick.objects.create(affiliate=affiliate, product=product, session_identifier=request.session.session_key)
+    return render(request, 'catalog/detail.html', {'title': product.current_version.title, 'product': product})
+
+
+def require_author(user):
+    if not user.is_author:
+        AuditLog.objects.create(actor=user, action='Truy cập khu vực tác giả', outcome='Từ chối')
+        raise PermissionDenied
+
+
+@login_required
+def author_products(request):
+    require_author(request.user)
+    products = Product.objects.filter(author=request.user).select_related('category', 'current_version').prefetch_related('versions')
+    return render(request, 'catalog/author_products.html', {'title': 'Sản phẩm của tôi', 'products': products, 'account': True})
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def draft(request, product_id=None, version_id=None):
+    require_author(request.user)
+    product = None
+    version = None
+    initial = {}
+    if product_id:
+        product = get_object_or_404(Product, pk=product_id, author=request.user)
+        initial['category'] = product.category
+    if version_id:
+        version = get_object_or_404(ProductVersion, pk=version_id, product__author=request.user, status__in=['draft', 'rejected'])
+        product = version.product
+        initial['category'] = product.category
+    form = DraftForm(request.POST or None, instance=version, initial=initial)
+    if product:
+        form.fields['category'].disabled = True
+    if request.method == 'POST' and form.is_valid():
+        label = form.cleaned_data['version_label']
+        existing = ProductVersion.objects.filter(product=product, version_label=label)
+        if version:
+            existing = existing.exclude(pk=version.pk)
+        if product and existing.exists():
+            form.add_error('version_label', 'Phiên bản này đã tồn tại.')
+        else:
+            with transaction.atomic():
+                if not product:
+                    product = Product.objects.create(author=request.user, category=form.cleaned_data['category'],
+                        slug=(slugify(form.cleaned_data['title'])[:35] or 'template') + '-' + uuid.uuid4().hex[:8])
+                saved = form.save(commit=False)
+                saved.product = product
+                saved.status = 'draft'
+                saved.save()
+            messages.success(request, 'Đã lưu bản nháp. Bản đang bán vẫn được giữ nguyên.')
+            return redirect('author_products')
+    return render(request, 'catalog/draft.html', {'title': 'Chỉnh sửa bản nháp' if version else 'Tạo phiên bản mới', 'form': form, 'account': True})

@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load static folio %}
+
+{% block content %}
+  <nav class="breadcrumb-line">
+    <a href="{% url 'catalog' %}">Khám phá</a>
+    /
+    {{ product.category.name }}
+    /
+    {{ product.current_version.title }}
+  </nav>
+
+  <div class="detail-layout">
+    <div>
+      <div class="detail-preview">
+        {% if product.current_version.image_path %}
+          <img src="{% static product.current_version.image_path %}" alt="Giao diện {{ product.current_version.title }}">
+        {% else %}
+          <div class="preview-empty">
+            Chưa có ảnh xem trước
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="panel detail-description">
+        <p class="eyebrow">THIẾT KẾ DÀNH CHO BẠN</p>
+
+        <h2>Về template này</h2>
+        <p>{{ product.current_version.description|linebreaksbr }}</p>
+
+        <div class="feature-grid">
+          <div>
+            ↔
+            <strong>Responsive</strong>
+            <span>Linh hoạt trên nhiều màn hình</span>
+          </div>
+
+          <div>
+            ⌘
+            <strong>HTML / CSS / JS</strong>
+            <span>Dễ đọc và tùy biến</span>
+          </div>
+
+          <div>
+            ◈
+            <strong>Một dự án</strong>
+            <span>Quyền sử dụng không độc quyền</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel purchase-panel">
+      <span class="pill">{{ product.category.name }}</span>
+
+      <h1>{{ product.current_version.title }}</h1>
+      <p>Thiết kế bởi <strong> {{ product.author.first_name }} </strong></p>
+
+      <div class="price">
+        {% if product.current_version.price_vnd %}
+          {{ product.current_version.price_vnd|vnd }}
+        {% else %}
+          Miễn phí
+        {% endif %}
+      </div>
+      <p>Một website. Dấu ấn riêng của bạn.</p>
+
+      {% if product.current_version.price_vnd %}
+        <form method="post" action="{% url 'add_cart' product.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-primary w-100">Thêm vào giỏ hàng →</button>
+        </form>
+      {% else %}
+        <button class="btn btn-primary w-100" disabled>Tải miễn phí · Sắp mở</button>
+        <p class="help-text">Tính năng tải đang được hoàn thiện kiểm tra an toàn.</p>
+      {% endif %}
+
+      {% if product.current_version.preview_url %}
+        <a class="btn btn-outline-secondary w-100 mt-3" href="{{ product.current_version.preview_url }}" target="_blank" rel="noopener noreferrer">
+          Xem demo ↗
+        </a>
+      {% else %}
+        <button class="btn btn-outline-secondary w-100 mt-3" disabled>Chưa có demo trực tiếp</button>
+      {% endif %}
+      <hr>
+      <dl>
+        <dt>Phiên bản</dt>
+        <dd>{{ product.current_version.version_label }}</dd>
+        <dt>Định dạng dự kiến</dt>
+        <dd>ZIP · HTML, CSS, JavaScript</dd>
+        <dt>Giấy phép</dt>
+        <dd>Một dự án / domain</dd>
+      </dl>
+
+      <div class="soft-note">
+        Bạn có thể tùy biến cho dự án của mình. Không bán lại nguyên gói template.
+      </div>
+
+      {% if product.is_simulated %}
+        <p class="help-text mt-3">Sản phẩm mẫu tự thiết kế cho đồ án.</p>
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}

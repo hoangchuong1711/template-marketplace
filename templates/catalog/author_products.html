@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load folio %}
+
+{% block content %}
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">GÓC SÁNG TẠO</p>
+
+      <h1>Sản phẩm của tôi</h1>
+      <p>Quản lý thiết kế và từng phiên bản.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'new_product' %}">+ Tạo template</a>
+  </div>
+
+  <div class="notice">
+    Bạn có thể lưu và sửa bản nháp. Upload, gửi duyệt và ngừng bán đang được hoàn thiện.
+  </div>
+
+  {% for product in products %}
+    <section class="panel mb-4">
+      <div class="section-heading">
+        <div>
+          <h2>{{ product.current_version.title|default:product.slug }}</h2>
+          <p>
+            {{ product.category }}
+            ·
+
+            {% if product.current_version %}
+              Có bản đã duyệt
+            {% else %}
+              Chưa xuất bản
+            {% endif %}
+          </p>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'new_version' product.pk %}">+ Phiên bản mới</a>
+      </div>
+
+      <div class="table-panel">
+        <table>
+          <thead>
+            <tr>
+              <th>Phiên bản</th>
+              <th>Trạng thái</th>
+              <th>Giá</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for version in product.versions.all %}
+              <tr>
+                <td>{{ version.title }} <small> v {{ version.version_label }} </small></td>
+                <td>
+                  <span class="status status-{{ version.status }}">{{ version.get_status_display }}</span>
+
+                  {% if version.rejection_reason %}
+                    <small class="field-error">{{ version.rejection_reason }}</small>
+                  {% endif %}
+                </td>
+                <td>{{ version.price_vnd|vnd }}</td>
+                <td>
+                  {% if version.status == 'draft' or version.status == 'rejected' %}
+                    <a href="{% url 'edit_draft' version.pk %}">Sửa nháp ↗</a>
+                  {% else %}
+                    <span class="muted">Chỉ xem</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% empty %}
+    {% include 'includes/empty.html' with empty_message='Chưa có sản phẩm. Chọn Tạo template để lưu thiết kế đầu tiên.' %}
+  {% endfor %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+  <div class="page-heading">
+    <p class="eyebrow">BỘ SƯU TẬP CỦA BẠN</p>
+
+    <h1>Thư viện của tôi</h1>
+    <p>Các thiết kế và giấy phép cho dự án của bạn.</p>
+  </div>
+
+  {% if licenses %}
+    <div class="library-grid">
+      {% for license in licenses %}
+        <article class="panel library-card">
+          <img src="{% static license.order_item.version.image_path %}" alt="{{ license.order_item.title }}">
+
+          <div>
+            <h3>{{ license.order_item.title }}</h3>
+            <p>Phiên bản {{ license.order_item.version.version_label }} · {{ license.order_item.order }}</p>
+            <span class="status">{{ license.get_status_display }}</span>
+
+            {% if license.is_simulated %}
+              <small class="simulated">Dữ liệu mô phỏng · không cấp file thật</small>
+            {% endif %}
+
+            {% if license.status == 'revoked' %}
+              <p class="field-error">{{ license.revoked_reason }}</p>
+            {% endif %}
+
+            <div class="button-row mt-3">
+              <a class="btn btn-outline-primary" href="{% url 'license' license.pk %}">Xem license</a>
+              <button class="btn btn-outline-secondary" disabled>Tải ZIP · Chưa mở</button>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% include 'includes/empty.html' with empty_message='Các template đã mua sẽ xuất hiện ở đây.' %}
+  {% endif %}
+{% endblock %}

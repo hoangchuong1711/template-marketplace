@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="page-heading">
+    <a href="{% url 'library' %}">← Thư viện</a>
+
+    <h1>Giấy phép sử dụng</h1>
+    <p>{{ license.order_item.title }} · v {{ license.order_item.version.version_label }}</p>
+  </div>
+
+  {% if license.is_simulated %}
+    <div class="notice warning">
+      License mô phỏng, chưa có chữ ký số và không dùng để xác minh quyền sử dụng thật.
+    </div>
+  {% endif %}
+
+  <div class="panel">
+    <span class="status">{{ license.get_status_display }}</span>
+    <dl class="mt-4">
+      <dt>License key</dt>
+      <dd><code class="license-key"> {{ license.key }} </code></dd>
+      <dt>Ngày cấp</dt>
+      <dd>{{ license.issued_at|date:'d/m/Y H:i' }}</dd>
+      <dt>Domain</dt>
+      <dd>{{ license.domain|default:'Chưa kích hoạt' }}</dd>
+    </dl>
+
+    {% if license.status == 'revoked' %}
+      <div class="notice error">
+        {{ license.revoked_reason }}
+      </div>
+    {% endif %}
+    <hr>
+
+    <h2>Kích hoạt cho website của bạn</h2>
+    <p>Một license dùng cho một domain, không đổi domain sau kích hoạt. Cho phép localhost để thử nghiệm.</p>
+    <label for="domain">Domain website</label>
+    <input id="domain" placeholder="example.com" disabled>
+
+    <div class="button-row mt-3">
+      <button class="btn btn-primary" disabled>Kích hoạt domain</button>
+      <button class="btn btn-outline-secondary" disabled>Tải payload đã ký</button>
+      <button class="btn btn-outline-secondary" disabled>Kiểm tra license</button>
+    </div>
+    <p class="help-text mt-3">Đang hoàn thiện ký Ed25519 và kiểm tra license. Các thao tác này chưa khả dụng.</p>
+  </div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% load static folio %}
+
+<article class="product-card">
+  <a class="preview-link" href="{% url 'detail' product.slug %}">
+    {% if product.current_version.image_path %}
+      <img src="{% static product.current_version.image_path %}" alt="Xem trước {{ product.current_version.title }}" loading="lazy" width="720" height="480">
+    {% else %}
+      <div class="preview-empty">
+        Chưa có ảnh xem trước
+      </div>
+    {% endif %}
+    <span class="preview-action">Khám phá thiết kế ↗</span>
+  </a>
+
+  <div class="card-content">
+    <div class="card-meta">
+      <span>{{ product.category.name }}</span>
+      <span>HTML / CSS / JS</span>
+    </div>
+
+    <h3>
+      <a href="{% url 'detail' product.slug %}">{{ product.current_version.title }}</a>
+    </h3>
+
+    <div class="card-bottom">
+      <span>by {{ product.author.first_name|default:product.author.username }}</span>
+      <strong>
+        {% if product.current_version.price_vnd %}
+          {{ product.current_version.price_vnd|vnd }}
+        {% else %}
+          <span class="free-price">Miễn phí</span>
+        {% endif %}
+      </strong>
+    </div>
+  </div>
+</article>

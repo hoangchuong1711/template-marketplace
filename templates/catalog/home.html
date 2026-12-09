@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">KHÔNG GIAN CHO NHỮNG Ý TƯỞNG MỚI</p>
+
+      <h1>Website đẹp,<br><span>bắt đầu từ đây.</span></h1>
+      <p>Khám phá template được thiết kế chỉn chu. <br> Tùy biến theo cách của bạn, đưa ý tưởng lên web.</p>
+
+      <form class="hero-search" action="{% url 'catalog' %}">
+        <label class="visually-hidden" for="hero-q">Tìm template</label>
+        <span aria-hidden="true">⌕</span>
+        <input id="hero-q" name="q" placeholder="Bạn muốn xây dựng website gì?">
+        <button class="btn btn-primary">Tìm kiếm →</button>
+      </form>
+
+      <div class="hero-tags">
+        <span>Gợi ý:</span>
+        <a href="{% url 'catalog' %}?q=portfolio">Portfolio</a>
+        <a href="{% url 'catalog' %}?q=studio">Studio</a>
+        <a href="{% url 'free' %}">Miễn phí ↗</a>
+      </div>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <div class="art-label">
+        YOUR NEXT BIG IDEA ↗
+      </div>
+
+      <div class="art-window">
+        <div class="window-bar">
+          <i>
+          </i>
+          <i>
+          </i>
+          <i>
+          </i>
+        </div>
+
+        <div class="art-content">
+          <small>STUDIO / 2026</small>
+
+          <h2>Make <br> something <br> <em> remarkable. </em></h2>
+
+          <div class="art-shape">
+          </div>
+          <span class="art-button">Explore our work ↗</span>
+        </div>
+      </div>
+
+      <div class="art-sticker">
+        Made for
+        <br>
+        <b>your next idea ✳</b>
+      </div>
+    </div>
+  </section>
+
+  <section class="categories-section">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">BẮT ĐẦU VỚI ĐIỀU BẠN CẦN</p>
+
+        <h2>Mỗi ý tưởng, một thiết kế</h2>
+      </div>
+    </div>
+
+    <div class="category-grid">
+      {% for category in categories %}
+        <a class="category-link" href="{% url 'catalog' %}?category={{ category.pk }}">
+          <span class="category-icon icon-{{ forloop.counter }}">
+            {% cycle '◈' '✳' '▥' '▱' '▤' '▦' %}
+          </span>
+          {{ category.name }}
+          <span>↗</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">CHỌN MỘT KHỞI ĐẦU THẬT TỐT</p>
+
+        <h2>Thiết kế đáng khám phá</h2>
+        <p>Những giao diện sẵn sàng cho dấu ấn riêng của bạn.</p>
+      </div>
+      <a class="text-link" href="{% url 'catalog' %}">Xem tất cả template ↗</a>
+    </div>
+
+    <div class="product-grid">
+      {% for product in products %}
+        {% include 'includes/card.html' %}
+      {% empty %}
+        {% include 'includes/empty.html' %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="free-section">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">THỬ MỘT Ý TƯỞNG MỚI</p>
+
+        <h2>Miễn phí để bắt đầu</h2>
+        <p>Tài nguyên nhỏ, cảm hứng lớn. Dành cho dự án tiếp theo.</p>
+      </div>
+      <a class="text-link" href="{% url 'free' %}">Khám phá tài nguyên ↗</a>
+    </div>
+
+    <div class="product-grid">
+      {% for product in free_products %}
+        {% include 'includes/card.html' %}
+      {% empty %}
+        {% include 'includes/empty.html' %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="bottom-banner">
+    <div>
+      <p class="eyebrow">TỪ TEMPLATE ĐẾN WEBSITE CỦA BẠN</p>
+
+      <h2>Ít thời gian bắt đầu. <br> Nhiều không gian sáng tạo.</h2>
+    </div>
+    <a class="btn btn-primary" href="{% url 'catalog' %}">Tìm thiết kế của bạn ↗</a>
+  </section>
+{% endblock %}

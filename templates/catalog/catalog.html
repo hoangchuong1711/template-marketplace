@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <div class="page-heading">
+    <p class="eyebrow">THIẾT KẾ SẴN. SÁNG TẠO TIẾP.</p>
+
+    <h1>{{ title }}</h1>
+    <p>
+      {% if free %}
+        Một khởi đầu nhẹ nhàng cho dự án mới. Đăng nhập để sử dụng tính năng tải khi được mở.
+      {% else %}
+        Tìm thiết kế phù hợp với ý tưởng của bạn.
+      {% endif %}
+    </p>
+  </div>
+
+  <form class="filter-panel" method="get">
+    {% include 'includes/form.html' %}
+
+    <div class="filter-actions">
+      <button class="btn btn-primary">Áp dụng bộ lọc</button>
+      <a href="{% if free %}{% url 'free' %}{% else %}{% url 'catalog' %}{% endif %}">Xóa lọc</a>
+    </div>
+  </form>
+
+  <div class="results-line">
+    <strong>{{ page.paginator.count }} template</strong>
+    <span>Thiết kế từ các tác giả · Một license cho một dự án</span>
+  </div>
+
+  <div class="product-grid">
+    {% for product in page %}
+      {% include 'includes/card.html' %}
+    {% empty %}
+      <div class="empty-state">
+        <span class="empty-icon">⌕</span>
+
+        <h2>Chưa tìm thấy thiết kế phù hợp</h2>
+        <p>Thử từ khóa khác hoặc mở rộng khoảng giá.</p>
+        <a class="btn btn-primary" href="{% url 'catalog' %}">Xóa bộ lọc</a>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if page.paginator.num_pages > 1 %}
+    <nav class="pagination-bar" aria-label="Phân trang">
+      {% if page.has_previous %}
+        <a href="?{{ query }}&page={{ page.previous_page_number }}">← Trước</a>
+      {% endif %}
+      <span>Trang {{ page.number }} / {{ page.paginator.num_pages }}</span>
+
+      {% if page.has_next %}
+        <a href="?{{ query }}&page={{ page.next_page_number }}">Tiếp →</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}
