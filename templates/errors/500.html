@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="error-page">
+    <strong>500</strong>
+
+    <h1>Có lỗi khi xử lý yêu cầu</h1>
+    <p>Vui lòng quay lại sau. Nếu đang kiểm tra đơn hàng, hãy xem trạng thái trong tài khoản trước khi thử thanh toán lại.</p>
+    <a class="btn btn-primary" href="{% url 'home' %}">Về trang chủ</a>
+  </section>
+{% endblock %}

@@ -1,0 +1,96 @@
+# Cấu hình dịch vụ FolioMarket
+
+Ngày kiểm tra nguồn chính thức: 05/12/2026. Đây là hướng dẫn chuẩn bị cho giai đoạn tiếp theo, không phải bằng chứng nghiệm thu tích hợp. Ứng dụng hiện chạy local khi chưa có VNPay hoặc SMTP.
+
+## 1. Cấu hình Django và đường dẫn
+
+Chạy `python scripts/init_local.py` để tạo `.env` từ `.env.example`, với secret ngẫu nhiên. Chạy lại giữ nguyên file. Bộ đọc cấu hình chỉ hỗ trợ một dòng `KEY=value`, không dùng dấu nháy, nội suy biến hoặc comment cuối dòng. Biến môi trường của tiến trình có ưu tiên cao hơn `.env`.
+
+| Biến | Cách điền / tác dụng hiện tại |
+|---|---|
+| `DJANGO_SECRET_KEY` | Secret ngẫu nhiên do script tạo; bắt buộc, không commit |
+| `DJANGO_DEBUG` | `True` cho local; không dùng cấu hình demo để triển khai công khai |
+| `DJANGO_ALLOWED_HOSTS` | Hostname phân cách bằng dấu phẩy, không có scheme; local: `localhost,127.0.0.1` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Origin có scheme, phân cách bằng dấu phẩy; thêm origin HTTPS khi triển khai |
+| `PUBLIC_BASE_URL` | URL gốc dùng tạo link Affiliate, không có dấu `/` cuối |
+| `DEMO_MODE` | Chỉ cho chạy seed khi cả biến này và DEBUG đều `True` |
+| `PRIVATE_MEDIA_ROOT` | Đường dẫn kho ZIP riêng tư; đã nạp cấu hình nhưng chưa có upload/download. Nên dùng đường dẫn tuyệt đối khi triển khai |
+
+Session, CSRF, password hashing và escaping do Django đảm nhiệm. Cookie Secure bật khi DEBUG=False. Khi triển khai cần HTTPS, web server phục vụ static, cấu hình proxy đúng và rà soát `check --deploy`; chưa có cấu hình production trong đợt này.
+
+## 2. VNPay Sandbox — chưa có mã tích hợp
+
+Mục đích: thanh toán đơn bằng Sandbox, xác minh kết quả ở backend trước khi cấp quyền. **Cần tài khoản Sandbox**, không dùng tài khoản ngân hàng hoặc giao dịch thật làm dữ liệu thử.
+
+Nguồn đã kiểm tra:
+
+- [Hướng dẫn tích hợp PAY chính thức](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html).
+- [Đăng ký thông tin kết nối Sandbox](https://sandbox.vnpayment.vn/devreg/) — liên kết đăng ký được tài liệu PAY chỉ dẫn; chưa gửi đăng ký.
+- [Truy vấn giao dịch và hoàn tiền](https://sandbox.vnpayment.vn/apis/docs/truy-van-hoan-tien/querydr%26refund.html). Scope hiện chỉ cần truy vấn, không triển khai hoàn tiền.
+
+Các bước chuẩn bị:
+
+1. Đăng ký merchant Sandbox, nhận `vnp_TmnCode`, `vnp_HashSecret` và xác nhận cấu hình được cấp.
+2. Điền merchant vào `VNPAY_TMN_CODE`, secret vào `VNPAY_HASH_SECRET` trong `.env`.
+3. `VNPAY_PAYMENT_URL` và `VNPAY_QUERY_URL` trong file mẫu lấy từ tài liệu PAY/query chính thức. Kiểm tra lại với merchant được cấp trước khi tích hợp; không đổi sang môi trường thật.
+4. Chuẩn bị hostname HTTPS công khai cho backend. `localhost` không nhận IPN từ máy chủ VNPay. Nếu dùng tunnel phát triển, tự chọn công cụ và thiết lập HTTPS; mỗi lần URL thay đổi phải cập nhật origin/host/URL và cấu hình merchant.
+5. Sau khi code các route, điền URL đầy đủ `/payments/vnpay/return/` vào `VNPAY_RETURN_URL`, `/payments/vnpay/ipn/` vào `VNPAY_IPN_URL`; gửi IPN URL cho VNPay theo hướng dẫn. **Hai route này hiện chưa tồn tại**, không đăng ký như endpoint đã hoạt động.
+6. `PUBLIC_BASE_URL`, allowed hosts và CSRF origins phải khớp địa chỉ truy cập. IPN chỉ được miễn CSRF riêng tại route tích hợp sau này, vẫn phải xác minh chữ ký; không tắt CSRF toàn ứng dụng.
+
+Tất cả biến `VNPAY_*` hiện chỉ được đọc vào settings để chuẩn bị, **chưa được dùng gửi yêu cầu**. Điền đủ credential vẫn không mở nút thanh toán. POST checkout hiện trả 503 và không tạo đơn, payment attempt hoặc license.
+
+Còn phải viết: snapshot checkout và token chống lặp; tạo URL ký theo tài liệu; xác minh merchant/reference/currency/amount/chữ ký/kết quả; IPN/return; đối soát; retry/hủy/hết hạn; transaction cấp license; idempotency và audit. Không tự đặt thời hạn cổng, response code hoặc cách ký khác tài liệu.
+
+Sau khi hoàn thiện mã: thực hiện giao dịch Sandbox thật, lưu bằng chứng đã che secret; kiểm tra callback giả/lặp, tiền sai, callback đến muộn, mất IPN và đối soát. Trạng thái trình duyệt không được dùng làm nguồn xác nhận thanh toán.
+
+Lỗi cần phân biệt: credential sai → kiểm tra merchant/secret và môi trường; IPN không tới → kiểm tra HTTPS, DNS/tunnel và route; chữ ký sai → đối chiếu encoding/thứ tự trường theo tài liệu; pending kéo dài → đối soát, không sửa paid bằng Admin. Hiện checkout bị chặn là trạng thái dự kiến, không phải lỗi credential.
+
+## 3. SMTP thử nghiệm — settings đã nối, email giao dịch chưa có
+
+Mục đích: gửi xác nhận đơn sau khi backend ghi nhận thanh toán. Có thể dùng Mailtrap Email Sandbox; không cần dịch vụ gửi marketing.
+
+- [Đăng ký Mailtrap](https://mailtrap.io/register/signup).
+- [Hướng dẫn SMTP Sandbox chính thức](https://docs.mailtrap.io/email-sandbox/setup/sandbox-smtp-integration).
+- [Django 5.2 — gửi email](https://docs.djangoproject.com/en/5.2/topics/email/).
+
+1. Tạo tài khoản và mở Email Testing / Sandboxes, chọn hộp thư thử nghiệm.
+2. Trong Integration / SMTP, lấy host, port, username, password và chế độ bảo mật từ tài khoản của bạn.
+3. Điền lần lượt `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`.
+4. Đặt `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`; đặt `EMAIL_USE_TLS` hoặc `EMAIL_USE_SSL` theo hướng dẫn nhà cung cấp, không bật cả hai. Điền `DEFAULT_FROM_EMAIL` theo cấu hình được phép.
+5. Khởi động lại Django. Có thể dùng lệnh có sẵn của Django để gửi thử tới địa chỉ hộp thư thử nghiệm bạn chọn:
+
+```powershell
+.\.venv\Scripts\python -X utf8 manage.py sendtestemail your-test-address@example.test
+```
+
+Đây là lệnh chuẩn bị để người dùng chạy **sau khi cấu hình**; chưa gửi email SMTP trong đợt triển khai này. Kiểm tra email thực sự xuất hiện trong Sandbox, không chỉ dựa vào việc lệnh không báo lỗi.
+
+Mặc định là console backend: in email trong terminal, chỉ phục vụ phát triển, **không thay nghiệm thu SMTP**. Website hiện chưa tự gửi email khi seed hoặc xem đơn. Còn thiếu `EmailDelivery`, gửi sau commit, lưu lỗi đã lọc và command gửi lại.
+
+Lỗi thường gặp: auth thất bại do dùng credential Email Sending thay cho Sandbox; timeout do port/firewall; sai TLS/SSL; backend vẫn là console nên không có email trong hộp thư. Không đưa password vào log khi chẩn đoán.
+
+## 4. Ed25519 — tạo khóa local, không cần nhà cung cấp
+
+[Tài liệu cryptography Ed25519](https://cryptography.io/en/latest/hazmat/primitives/asymmetric/ed25519/) mô tả `Ed25519PrivateKey.generate()`, ký và kiểm tra chữ ký. Giai đoạn tiếp theo sẽ cài và khóa bản cryptography đã thử trên môi trường này; hiện chưa thêm thư viện vì chưa có luồng ký.
+
+Quy trình tích hợp: tạo khóa bằng `Ed25519PrivateKey.generate()`, lưu private key ở dạng PEM/PKCS8 trong thư mục `keys/` riêng tư, xuất public key để kiểm tra; không tự viết thuật toán mật mã. Đặt đường dẫn private key vào `LICENSE_PRIVATE_KEY_PATH` và mã nhận diện vào `LICENSE_KEY_ID` (ví dụ `local-demo-1`). Hai biến hiện **chưa được dùng ký**. Không cần đăng ký dịch vụ ngoài.
+
+Còn phải viết: command tạo khóa không ghi đè, schema payload/signature/key ID, serialization cố định, cấp/kích hoạt/thu hồi, chuẩn hóa domain, API verify và throttle. Khóa/license seed hiện chỉ là dữ liệu hiển thị, không có chữ ký. Khi triển khai phải kiểm tra payload sửa, domain sai, revoked, lặp kích hoạt và rollback khi ký thất bại. Lỗi đọc PEM/key ID không khớp cần báo rõ; không âm thầm sinh khóa mới.
+
+## 5. ReportLab — PDF local, không cần tài khoản ngoài
+
+[Tài liệu ReportLab](https://docs.reportlab.com/) và [PDF User Guide](https://www.reportlab.com/docs/reportlab-userguide.pdf) là nguồn chuẩn bị. Chưa cài ReportLab/chưa có route xuất PDF. Giai đoạn tiếp theo chọn bản đã thử, nhúng font Unicode có giấy phép phù hợp, render và kiểm tra tiếng Việt, tiền, mã đơn và license.
+
+Không cần API key hay nhà cung cấp. PDF là xác nhận giao dịch, không phải hóa đơn thuế. Chỉ chủ đơn paid được tải; không công khai đường dẫn. Lỗi mất dấu tiếng Việt cần kiểm tra font nhúng; lỗi quyền tải phải trả từ chối, không xuất PDF trống.
+
+## 6. Tiêu chí bốn dịch vụ còn chờ xác nhận
+
+Theo scope, chưa có xác nhận của giảng viên rằng ký số local, PDF local và SMTP thử nghiệm được tính thành ba dịch vụ riêng bên cạnh VNPay. Cần hỏi giảng viên trước nghiệm thu. Không bổ sung dịch vụ AI/bản đồ hoặc ngoài phạm vi để tự đáp ứng cách đếm.
+
+## 7. Phiên bản giao diện và framework đã dùng
+
+- Django 5.2.20, chọn nhánh LTS từ [trang phát hành chính thức](https://www.djangoproject.com/download/); Python kiểm thử 3.13.0.
+- Bootstrap 5.3.8: [hướng dẫn chính thức](https://getbootstrap.com/docs/5.3/getting-started/introduction/).
+- Chart.js 4.5.1: dùng script UMD theo [hướng dẫn tích hợp](https://www.chartjs.org/docs/latest/getting-started/integration.html).
+
+CSS/JS vendor được lưu local trong `static/vendor/`; không cần CDN khi mở ứng dụng. Bốn dependency Python đã khóa trong `requirements.txt`. Không coi các thư viện dự kiến ký/PDF là đã cài hoặc đã kiểm thử.

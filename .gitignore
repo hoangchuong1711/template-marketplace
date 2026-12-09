@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+*.sqlite3
+private_media/
+keys/
+staticfiles/
+.local/
+node_modules/
+*.pem

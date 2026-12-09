@@ -1,0 +1,109 @@
+{% load static folio %}
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title|default:'FolioMarket' }} · FolioMarket</title>
+    <meta name="description" content="Template HTML, CSS và JavaScript dành cho ý tưởng tiếp theo của bạn. Khám phá thiết kế từ các tác giả tại FolioMarket.">
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/folio.css' %}">
+    <script src="{% static 'js/folio.js' %}" defer></script>
+
+    {% block head %}{% endblock %}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Đến nội dung chính</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="{% url 'home' %}">folio<span>market</span><i></i></a>
+        <button class="menu-toggle" aria-label="Mở menu" aria-expanded="false" aria-controls="main-nav">☰</button>
+
+        <nav id="main-nav" aria-label="Điều hướng chính">
+          <a href="{% url 'catalog' %}">Khám phá</a>
+          <a href="{% url 'free' %}">Tài nguyên miễn phí</a>
+          <a href="{% url 'cart' %}">Giỏ hàng <span class="count"> {{ cart_count }} </span></a>
+
+          {% if user.is_authenticated %}
+            <a href="{% url 'library' %}">Tài khoản</a>
+
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button class="btn btn-outline-secondary btn-sm">Đăng xuất</button>
+            </form>
+          {% else %}
+            <a href="{% url 'login' %}">Đăng nhập</a>
+            <a class="btn btn-primary" href="{% url 'register' %}">Bắt đầu ngay ↗</a>
+          {% endif %}
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container main-content">
+      {% for message in messages %}
+        <div role="status" class="notice {{ message.tags }}">
+          {{ message }}
+        </div>
+      {% endfor %}
+
+      {% if account or dashboard %}
+        <div class="workspace-layout">
+          <aside class="account-nav">
+            <p class="eyebrow">KHÔNG GIAN CỦA BẠN</p>
+            <strong class="user-name">{{ user.first_name|default:user.email }}</strong>
+            <a href="{% url 'library' %}">▦ &nbsp; Thư viện của tôi</a>
+            <a href="{% url 'orders' %}">▤ &nbsp; Đơn hàng</a>
+
+            {% if user.is_author %}
+              <p class="eyebrow">TÁC GIẢ</p>
+              <a href="{% url 'author_products' %}">◈ &nbsp; Sản phẩm</a>
+              <a href="{% url 'sales' %}">↗ &nbsp; Doanh số</a>
+            {% endif %}
+
+            {% if user.is_affiliate %}
+              <a href="{% url 'affiliate' %}">↗ &nbsp; Affiliate</a>
+            {% endif %}
+
+            {% if user.is_staff %}
+              <p class="eyebrow">QUẢN TRỊ</p>
+              <a href="{% url 'dashboard' %}">▥ &nbsp; Dashboard</a>
+              <a href="{% url 'admin:index' %}">⚙ &nbsp; Quản trị dữ liệu</a>
+            {% endif %}
+
+            <div class="sidebar-note">
+              Một ý tưởng mới.
+              <br>
+              Một khởi đầu đẹp.
+            </div>
+          </aside>
+
+          <div class="workspace-main">
+      {% endif %}
+
+      {% block content %}{% endblock %}
+
+      {% if account or dashboard %}
+          </div>
+        </div>
+      {% endif %}
+    </main>
+
+    <footer>
+      <div class="container footer-inner">
+        <div>
+          <a class="brand" href="{% url 'home' %}">folio<span>market</span><i></i></a>
+          <p>Thiết kế sẵn. Sáng tạo tiếp.</p>
+        </div>
+
+        <div>
+          <a href="{% url 'catalog' %}">Khám phá template</a>
+          <a href="{% url 'free' %}">Tài nguyên miễn phí</a>
+          <small>Đồ án Thương mại điện tử · Bản phát triển local</small>
+        </div>
+      </div>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

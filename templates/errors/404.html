@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="error-page">
+    <strong>404</strong>
+
+    <h1>Trang bạn tìm chưa có ở đây</h1>
+    <p>Đường dẫn có thể không còn khả dụng. Hãy tiếp tục khám phá các template đang được giới thiệu.</p>
+    <a class="btn btn-primary" href="{% url 'catalog' %}">Khám phá template</a>
+  </section>
+{% endblock %}

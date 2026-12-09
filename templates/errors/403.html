@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <section class="error-page">
+    <strong>403</strong>
+
+    <h1>Khu vực này cần quyền truy cập</h1>
+    <p>Tài khoản của bạn chưa có quyền sử dụng chức năng này.</p>
+    <a class="btn btn-primary" href="{% url 'home' %}">Về trang chủ</a>
+  </section>
+{% endblock %}
