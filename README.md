@@ -55,6 +55,8 @@ Trong mỗi app Django, `models.py` định nghĩa dữ liệu, `views.py` xử 
 
 ## Chạy local (PowerShell)
 
+Để tạo bản staging cho cả nhóm, xem [Deploy FolioMarket lên Render Free](docs/deploy-staging.md).
+
 Đã kiểm tra với Python 3.13.0 trên Windows, Django 5.2.20 và SQLite. Bootstrap 5.3.8 và Chart.js 4.5.1 được lưu local, không cần npm/build hoặc CDN khi chạy.
 
 ```powershell

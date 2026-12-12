@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.views import LogoutView
+from django.http import HttpResponse
 from django.urls import path
 from django.shortcuts import render
 from accounts import views as accounts
@@ -11,7 +12,12 @@ admin.site.site_header = 'FolioMarket · Quản trị dữ liệu'
 admin.site.site_title = 'FolioMarket Admin'
 admin.site.index_title = 'Quản lý dữ liệu và quyền truy cập'
 
+
+def health(request):
+    return HttpResponse('OK', content_type='text/plain')
+
 urlpatterns = [
+    path('healthz/', health, name='health'),
     path('', catalog.home, name='home'),
     path('templates/', catalog.catalog, name='catalog'),
     path('templates/<slug:slug>/', catalog.detail, name='detail'),
