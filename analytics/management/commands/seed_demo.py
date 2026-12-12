@@ -20,9 +20,14 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('--end-date', type=date.fromisoformat, help='Last day of a completed month (YYYY-MM-DD).')
+        parser.add_argument('--staging', action='store_true', help='Seed a dedicated staging PostgreSQL database.')
 
     def handle(self, *args, **options):
-        if not settings.DEMO_MODE:
+        staging = options['staging']
+        if staging:
+            if not settings.STAGING_SEED_ENABLED or settings.DEBUG or settings.DATABASES['default']['ENGINE'] != 'django.db.backends.postgresql':
+                raise CommandError('Staging seed requires explicit opt-in, DEBUG=False and PostgreSQL.')
+        elif not settings.DEMO_MODE:
             raise CommandError('Seed requires DJANGO_DEBUG=True and DEMO_MODE=True.')
         if Event.objects.filter(event_id='foliomarket-seed-v1').exists():
             self.stdout.write('Dataset already exists. No changes made.')
@@ -37,9 +42,13 @@ class Command(BaseCommand):
         if User.objects.filter(email__endswith='@folio.test').exists() or Product.objects.filter(slug__startswith='demo-').exists():
             raise CommandError('Demo identifiers already exist; refusing to overwrite existing data.')
         rng = random.Random(42)
-        password = secrets.token_urlsafe(18)
+        password = None if staging else secrets.token_urlsafe(18)
         previews = Path(settings.BASE_DIR) / 'static' / 'previews'
-        previews.mkdir(parents=True, exist_ok=True)
+        if staging:
+            if any(not (previews / f'template-{index}.svg').is_file() for index in range(1, 61)):
+                raise CommandError('Staging requires the 60 tracked preview assets.')
+        else:
+            previews.mkdir(parents=True, exist_ok=True)
         with transaction.atomic():
             author_group, _ = Group.objects.get_or_create(name='Tác giả')
             affiliate_group, _ = Group.objects.get_or_create(name='Affiliate')
@@ -75,7 +84,8 @@ class Command(BaseCommand):
                     category=category, slug=f'demo-{prefixes[category_index].lower()}-{index+1}', is_simulated=True)
                 title = prefixes[category_index] + ' ' + themes[index // 6]
                 image_path = f'previews/template-{index+1}.svg'
-                (previews / f'template-{index+1}.svg').write_text(preview_svg(index, title, category_index), encoding='utf-8')
+                if not staging:
+                    (previews / f'template-{index+1}.svg').write_text(preview_svg(index, title, category_index), encoding='utf-8')
                 price = 0 if index >= 48 else rng.choice([149000, 199000, 249000, 299000, 399000, 499000])
                 version = ProductVersion.objects.create(product=product, version_label='1.0', title=title,
                     description=f'{title} là thiết kế mẫu dành cho {category.name.lower()}. Bố cục có phân cấp rõ ràng, khoảng trắng thoáng và màu sắc dễ tùy biến.\n\nPreview được tự tạo cho FolioMarket, không sao chép giao diện thương mại. Giai đoạn này chưa cung cấp gói mã nguồn ZIP hoặc demo trực tiếp.',
@@ -146,7 +156,9 @@ class Command(BaseCommand):
                 if index % 20 == 0:
                     AuditLog.objects.create(action='Đăng nhập', outcome='Thất bại', occurred_at=when, is_simulated=True)
             Event.objects.create(event_id='foliomarket-seed-v1', name='seed_complete', occurred_at=timezone.make_aware(datetime.combine(end, time(23))), is_simulated=True)
-        local = Path(settings.BASE_DIR) / '.local'
-        local.mkdir(exist_ok=True)
-        (local / 'demo-accounts.txt').write_text('LOCAL DEMO ONLY\nPassword: ' + password + '\n\n' + '\n'.join(user.email for user in users.values()), encoding='utf-8')
-        self.stdout.write(self.style.SUCCESS(f'Created 60 products (48 paid / 12 free), 400 orders (300 paid / 60 cancelled / 40 expired).\nPeriod: {start} to {end}. 6 categories; 4 sources. Credentials: .local/demo-accounts.txt'))
+        if not staging:
+            local = Path(settings.BASE_DIR) / '.local'
+            local.mkdir(exist_ok=True)
+            (local / 'demo-accounts.txt').write_text('LOCAL DEMO ONLY\nPassword: ' + password + '\n\n' + '\n'.join(user.email for user in users.values()), encoding='utf-8')
+            self.stdout.write('Credentials: .local/demo-accounts.txt')
+        self.stdout.write(self.style.SUCCESS(f'Created 60 products (48 paid / 12 free), 400 orders (300 paid / 60 cancelled / 40 expired).\nPeriod: {start} to {end}. 6 categories; 4 sources.'))
