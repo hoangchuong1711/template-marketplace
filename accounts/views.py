@@ -1,11 +1,31 @@
+import logging
+
+from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth.views import LoginView
 from django.core.cache import cache
+from django.core.mail import send_mail
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 from analytics.models import AuditLog
 from .forms import RegisterForm, LoginForm
+
+logger = logging.getLogger(__name__)
+
+
+def send_welcome_email(email):
+    try:
+        send_mail(
+            subject='Chào mừng bạn đến với FolioMarket',
+            message='Chào mừng bạn đến với FolioMarket! Tài khoản của bạn đã được tạo thành công.',
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+        )
+    except Exception as error:
+        # Email is optional; a delivery failure must not undo a created account.
+        logger.warning('Không gửi được email chào mừng: %s', type(error).__name__)
 
 
 class EmailLoginView(LoginView):
@@ -40,7 +60,9 @@ class EmailLoginView(LoginView):
 def register(request):
     form = RegisterForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        user = form.save()
-        login(request, user)
+        with transaction.atomic():
+            user = form.save()
+            login(request, user)
+            transaction.on_commit(lambda: send_welcome_email(user.email))
         return redirect('library')
     return render(request, 'accounts/register.html', {'form': form, 'title': 'Tạo tài khoản'})

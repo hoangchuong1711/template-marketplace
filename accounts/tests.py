@@ -1,6 +1,7 @@
 from django.test import TestCase, Client
 from django.contrib.auth.models import Group
 from django.core.cache import cache
+from unittest.mock import patch
 from .models import User
 
 
@@ -9,13 +10,25 @@ class AccountTests(TestCase):
         cache.clear()
 
     def test_registration_hashes_password_and_ignores_privileges(self):
-        response = self.client.post('/accounts/register/', {'email': 'new@example.test', 'password1': 'Long-demo-pass-2026',
-            'password2': 'Long-demo-pass-2026', 'is_staff': 'true', 'groups': 'Tác giả'})
+        with patch('accounts.views.send_mail') as send_mail:
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self.client.post('/accounts/register/', {'email': 'new@example.test', 'password1': 'Long-demo-pass-2026',
+                    'password2': 'Long-demo-pass-2026', 'is_staff': 'true', 'groups': 'Tác giả'})
         self.assertEqual(response.status_code, 302)
         user = User.objects.get(email='new@example.test')
         self.assertTrue(user.check_password('Long-demo-pass-2026'))
         self.assertFalse(user.is_staff)
         self.assertFalse(user.groups.exists())
+        self.assertEqual(send_mail.call_args.kwargs['recipient_list'], ['new@example.test'])
+
+    def test_welcome_email_failure_does_not_cancel_registration(self):
+        with patch('accounts.views.send_mail', side_effect=OSError('SMTP unavailable')):
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self.client.post('/accounts/register/', {'email': 'new@example.test', 'password1': 'Long-demo-pass-2026',
+                    'password2': 'Long-demo-pass-2026'})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(User.objects.filter(email='new@example.test').exists())
+        self.assertIn('_auth_user_id', self.client.session)
 
     def test_duplicate_email_case_insensitive(self):
         User.objects.create_user(username='one', email='one@example.test', password='demo-password')

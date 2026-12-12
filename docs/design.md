@@ -14,7 +14,7 @@
 | Thanh toán | VNPay Sandbox; đối chiếu tài liệu chính thức và tài khoản được cấp trước lúc code |
 | Chữ ký | Thư viện cryptography, Ed25519; dùng public key kiểm tra, private key chỉ ở server |
 | Chứng từ | ReportLab tạo PDF, nhúng font Unicode có giấy phép phù hợp cho tiếng Việt |
-| Email | SMTP thử nghiệm; console email chỉ dùng phát triển, không thay bằng chứng tích hợp SMTP |
+| Email | Brevo SMTP; console email chỉ dùng phát triển, không thay bằng chứng tích hợp SMTP |
 
 Đây là lựa chọn thiết kế nhằm giảm số thành phần, không phải khẳng định phiên bản thư viện mới nhất. Khi khởi tạo, kiểm tra tài liệu chính thức, chọn phiên bản tương thích và khóa dependency đã kiểm thử. Không viết thuật toán băm, mật mã hoặc chữ ký thanh toán riêng.
 
@@ -41,7 +41,7 @@ flowchart LR
     App --> Files[ZIP private / ảnh công khai]
     App --> Pay[VNPay Sandbox]
     Pay -->|Thông báo backend| App
-    App --> Mail[SMTP thử nghiệm]
+    App --> Mail[Brevo SMTP]
     App --> Sign[Thư viện ký license]
     App --> PDF[Thư viện tạo PDF]
 ```

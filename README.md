@@ -109,7 +109,7 @@ Mật khẩu ngẫu nhiên được ghi **chỉ ở máy local** trong `.local/d
 
 ### Cấu hình và phát triển tiếp
 
-Xem [.env.example](.env.example) và [hướng dẫn dịch vụ](docs/setup-services.md) cho VNPay Sandbox, SMTP thử nghiệm, private media, Ed25519 và ReportLab. Tài liệu ghi rõ biến đang dùng/biến dự phòng, nguồn chính thức, phần thiếu code và tiêu chí bốn dịch vụ cần xác nhận với giảng viên.
+Xem [.env.example](.env.example) và [hướng dẫn dịch vụ](docs/setup-services.md) cho VNPay Sandbox, Brevo SMTP, private media, Ed25519 và ReportLab. Tài liệu ghi rõ biến đang dùng/biến dự phòng, nguồn chính thức, phần thiếu code và tiêu chí bốn dịch vụ cần xác nhận với giảng viên.
 
 SQLite phù hợp demo local. Chưa có cấu hình production, tích hợp thanh toán hoặc tự động chi tiền tác giả. Không dùng bản này hay dữ liệu mô phỏng để tuyên bố hoàn tất nghiệm thu môn học.
 

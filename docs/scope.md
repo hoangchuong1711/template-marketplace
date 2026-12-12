@@ -47,9 +47,9 @@ Nguồn yêu cầu là đề ECOM430984 và phần trao đổi chuẩn bị dự
 1. VNPay Sandbox: tạo giao dịch, nhận và xác minh thông báo backend.
 2. Chữ ký số license bằng thư viện mật mã và API kiểm tra mẫu.
 3. Chứng từ PDF: tải xác nhận giao dịch đã trả tiền; đây không phải hóa đơn thuế hợp pháp.
-4. SMTP thử nghiệm: gửi email giao dịch, kiểm tra email trong hộp thư thử nghiệm.
+4. Brevo SMTP: gửi email giao dịch, kiểm tra email đến hộp thư thật của người nhận.
 
-Đây là phương án triển khai bốn tích hợp, **chưa phải xác nhận của giảng viên về cách đếm dịch vụ**. Cần xác nhận sớm liệu ký số và PDF có được tính riêng, SMTP thử nghiệm có đáp ứng tiêu chí hay không. Nếu cần thay một dịch vụ, cập nhật phạm vi trước khi code dịch vụ thay thế; không tự thêm bản đồ/AI không phục vụ nghiệp vụ.
+Đây là phương án triển khai bốn tích hợp, **chưa phải xác nhận của giảng viên về cách đếm dịch vụ**. Cần xác nhận sớm liệu ký số và PDF có được tính riêng, Brevo SMTP có đáp ứng tiêu chí hay không. Nếu cần thay một dịch vụ, cập nhật phạm vi trước khi code dịch vụ thay thế; không tự thêm bản đồ/AI không phục vụ nghiệp vụ.
 
 ## Ngoài phạm vi
 

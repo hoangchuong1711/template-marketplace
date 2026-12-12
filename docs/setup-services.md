@@ -45,29 +45,44 @@ Sau khi hoàn thiện mã: thực hiện giao dịch Sandbox thật, lưu bằng
 
 Lỗi cần phân biệt: credential sai → kiểm tra merchant/secret và môi trường; IPN không tới → kiểm tra HTTPS, DNS/tunnel và route; chữ ký sai → đối chiếu encoding/thứ tự trường theo tài liệu; pending kéo dài → đối soát, không sửa paid bằng Admin. Hiện checkout bị chặn là trạng thái dự kiến, không phải lỗi credential.
 
-## 3. SMTP thử nghiệm — settings đã nối, email giao dịch chưa có
+## 3. Brevo SMTP — gửi email thật, email giao dịch chưa có
 
-Mục đích: gửi xác nhận đơn sau khi backend ghi nhận thanh toán. Có thể dùng Mailtrap Email Sandbox; không cần dịch vụ gửi marketing.
+Cập nhật phần Brevo: 12/12/2026. Mục đích: gửi xác nhận đơn đến email người mua sau khi backend ghi nhận thanh toán. Django chạy local có Internet vẫn gửi được, không cần deploy backend.
 
-- [Đăng ký Mailtrap](https://mailtrap.io/register/signup).
-- [Hướng dẫn SMTP Sandbox chính thức](https://docs.mailtrap.io/email-sandbox/setup/sandbox-smtp-integration).
-- [Django 5.2 — gửi email](https://docs.djangoproject.com/en/5.2/topics/email/).
+Nguồn chính thức:
 
-1. Tạo tài khoản và mở Email Testing / Sandboxes, chọn hộp thư thử nghiệm.
-2. Trong Integration / SMTP, lấy host, port, username, password và chế độ bảo mật từ tài khoản của bạn.
-3. Điền lần lượt `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`.
-4. Đặt `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`; đặt `EMAIL_USE_TLS` hoặc `EMAIL_USE_SSL` theo hướng dẫn nhà cung cấp, không bật cả hai. Điền `DEFAULT_FROM_EMAIL` theo cấu hình được phép.
-5. Khởi động lại Django. Có thể dùng lệnh có sẵn của Django để gửi thử tới địa chỉ hộp thư thử nghiệm bạn chọn:
+- [Gửi email qua Brevo SMTP](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP).
+- [Cấu hình SMTP relay](https://developers.brevo.com/docs/smtp-integration).
+- [Xử lý lỗi và xác minh người gửi](https://help.brevo.com/hc/en-us/articles/115000188150-Troubleshooting-Issues-with-Brevo-SMTP).
 
-```powershell
-.\.venv\Scripts\python -X utf8 manage.py sendtestemail your-test-address@example.test
+1. Thêm và xác minh địa chỉ người gửi (sender) trong Brevo. Nếu tài khoản yêu cầu xác thực domain hoặc kích hoạt Transactional, hoàn tất yêu cầu đó trước khi gửi.
+2. Mở SMTP & API, tab SMTP; lấy SMTP login và tạo SMTP key. Login có thể khác email đăng nhập Brevo. Dùng SMTP key, không dùng API key hoặc mật khẩu tài khoản.
+3. Điền cấu hình sau vào `.env`, thay giá trị mẫu bằng thông tin của bạn. Không commit hoặc chia sẻ SMTP key:
+
+```dotenv
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp-relay.brevo.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=YOUR_BREVO_SMTP_LOGIN
+EMAIL_HOST_PASSWORD=YOUR_BREVO_SMTP_KEY
+EMAIL_USE_TLS=True
+EMAIL_USE_SSL=False
+DEFAULT_FROM_EMAIL=your-verified-sender@example.com
 ```
 
-Đây là lệnh chuẩn bị để người dùng chạy **sau khi cấu hình**; chưa gửi email SMTP trong đợt triển khai này. Kiểm tra email thực sự xuất hiện trong Sandbox, không chỉ dựa vào việc lệnh không báo lỗi.
+Cổng 587 dùng STARTTLS; không bật đồng thời TLS và SSL. Địa chỉ From phải là sender đã xác minh, không dùng SMTP login kỹ thuật làm người gửi. Khi triển khai luồng giao dịch, backend lấy địa chỉ người nhận từ tài khoản chủ đơn hàng.
 
-Mặc định là console backend: in email trong terminal, chỉ phục vụ phát triển, **không thay nghiệm thu SMTP**. Website hiện chưa tự gửi email khi seed hoặc xem đơn. Còn thiếu `EmailDelivery`, gửi sau commit, lưu lỗi đã lọc và command gửi lại.
+4. Khởi động lại Django. Chạy lệnh sau với địa chỉ hộp thư thật dùng để kiểm tra:
 
-Lỗi thường gặp: auth thất bại do dùng credential Email Sending thay cho Sandbox; timeout do port/firewall; sai TLS/SSL; backend vẫn là console nên không có email trong hộp thư. Không đưa password vào log khi chẩn đoán.
+```powershell
+.\.venv\Scripts\python -X utf8 manage.py sendtestemail recipient@example.com
+```
+
+5. Kiểm tra Transactional logs trên Brevo và thư đến/Spam của người nhận. Lệnh không báo lỗi chưa chứng minh thư đã đến. Kiểm tra lỗi sai SMTP key hoặc sender chưa xác minh, sau đó khôi phục cấu hình đúng; không báo thành công khi gửi lỗi.
+
+`.env.example` giữ console backend để chạy local khi chưa có credential. Đăng ký tài khoản hợp lệ đã gửi email chào mừng tới địa chỉ vừa đăng ký sau khi lưu thành công; lỗi SMTP được ghi log và không hủy tài khoản. Email xác nhận đơn sau thanh toán vẫn chưa triển khai: còn thiếu `EmailDelivery`, gửi sau commit, lưu lỗi đã lọc và command gửi lại. Lỗi gửi email không được làm mất trạng thái paid/license. Chuyển cấu hình chưa phải nghiệm thu gửi thư Brevo.
+
+Lỗi thường gặp: nhầm API key với SMTP key; sai SMTP login; sender chưa xác minh; Transactional chưa kích hoạt; hết hạn mức; port/firewall hoặc SSL sai. Không đưa SMTP key vào log.
 
 ## 4. Ed25519 — tạo khóa local, không cần nhà cung cấp
 
@@ -85,7 +100,7 @@ Không cần API key hay nhà cung cấp. PDF là xác nhận giao dịch, khôn
 
 ## 6. Tiêu chí bốn dịch vụ còn chờ xác nhận
 
-Theo scope, chưa có xác nhận của giảng viên rằng ký số local, PDF local và SMTP thử nghiệm được tính thành ba dịch vụ riêng bên cạnh VNPay. Cần hỏi giảng viên trước nghiệm thu. Không bổ sung dịch vụ AI/bản đồ hoặc ngoài phạm vi để tự đáp ứng cách đếm.
+Theo scope, chưa có xác nhận của giảng viên rằng ký số local, PDF local và Brevo SMTP được tính thành ba dịch vụ riêng bên cạnh VNPay. Cần hỏi giảng viên trước nghiệm thu. Không bổ sung dịch vụ AI/bản đồ hoặc ngoài phạm vi để tự đáp ứng cách đếm.
 
 ## 7. Phiên bản giao diện và framework đã dùng
 

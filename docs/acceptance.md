@@ -15,7 +15,7 @@
 | A07 | Giao dịch VNPay Sandbox thật xác minh thành paid, snapshot tiền đúng | Chữ ký/số tiền/merchant/reference sai không cấp quyền; callback lặp và đồng thời chỉ cấp một lần; thất bại sau thành công không đảo paid; callback mất có đối soát; thành công muộn được ghi nhận và audit |
 | A08 | Mỗi order item paid có một license; kích hoạt domain và API kiểm tra đúng | Sửa payload/chữ ký sai bị từ chối; domain khác sai; kích hoạt lặp không đếm thêm; revoked không hợp lệ; key không tồn tại không lộ dữ liệu cá nhân |
 | A09 | Chủ đơn tải đúng ZIP đã mua và PDF tiếng Việt đúng số tiền | Người khác/anonymous/đơn unpaid không tải; không truy cập direct media; ngừng bán vẫn tải bản cũ; revoked chặn ZIP |
-| A10 | Email được SMTP thử nghiệm nhận; PDF và nội dung đơn khớp | SMTP lỗi vẫn giữ paid/license; lưu failed/pending và gửi lại được; không gửi email trước commit |
+| A10 | Email gửi qua Brevo đến hộp thư thật của người nhận; PDF và nội dung đơn khớp | SMTP lỗi vẫn giữ paid/license; lưu failed/pending và gửi lại được; không gửi email trước commit |
 | A11 | Quyền backend, CSRF, escaping, audit hoạt động | Thử ID đơn/license của người khác, đổi author ID, CSRF thiếu token, XSS trong mô tả, SQLi ở tìm kiếm đều không vượt quyền/thực thi; secret không trong Git/log; throttle trả 429 |
 | A12 | Affiliate cuối trong 30 ngày, snapshot vào đơn, chia 70/10/20 | Ref hết hạn/không hợp lệ không trả hoa hồng; tự giới thiệu/tác giả tự giới thiệu sản phẩm không hưởng; click lặp trong 30 phút không tăng; tiền lẻ tổng vẫn đúng |
 | A13 | Login tải miễn phí → paid trong 30 ngày tính một người chuyển đổi | Nhiều lượt tải/đơn không nhân người; paid trước free hoặc sau cửa sổ không tính; cohort chưa đủ tuổi tách riêng; client gửi purchase giả bị từ chối |
@@ -38,7 +38,7 @@
 2. Mở session người mua mới bằng link có `ref`, `utm_source`, `utm_medium`, `utm_campaign`. Xem trang miễn phí, đăng ký/đăng nhập và tải một tài nguyên.
 3. Tìm template trả phí, lọc danh mục/giá, xem chi tiết và demo; thêm giỏ, checkout. Giải thích license một dự án và giá snapshot.
 4. Thanh toán tại VNPay Sandbox. Quay về trang chờ hoặc thành công tùy kết quả backend. Không sửa database để làm đơn paid.
-5. Mở thư viện, tải ZIP/PDF, xem email trong SMTP thử nghiệm, kích hoạt license với domain demo. Gọi API kiểm tra đúng domain, sai domain và thử payload đã sửa.
+5. Mở thư viện, tải ZIP/PDF, xem email trong hộp thư thật và đối chiếu log Brevo, kích hoạt license với domain demo. Gọi API kiểm tra đúng domain, sai domain và thử payload đã sửa.
 6. Mở lại callback thử nghiệm có kiểm soát để chứng minh chỉ một license/purchase; đăng nhập tài khoản khác để chứng minh không tải được đơn của người mua.
 7. Chuyển admin: dữ liệu mới xuất hiện ở bộ lọc thực; mở doanh thu, khoản chia Affiliate/tác giả/sàn, tải và kích hoạt. Click nguồn traffic, mở chi tiết đơn và xem log.
 8. Chỉ rõ cohort người mua vừa demo chưa đủ 30 ngày nên chưa vào tỷ lệ chính; dùng dữ liệu mô phỏng đủ tuổi để trình bày biểu đồ chuyển đổi.
