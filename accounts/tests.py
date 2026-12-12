@@ -1,8 +1,37 @@
 from django.test import TestCase, Client
 from django.contrib.auth.models import Group
 from django.core.cache import cache
+from django.core.mail import send_mail
+from django.test import SimpleTestCase, override_settings
+import json
+from urllib.error import HTTPError
 from unittest.mock import patch
 from .models import User
+
+
+@override_settings(EMAIL_BACKEND='accounts.email_backend.BrevoEmailBackend', BREVO_API_KEY='test-key',
+                   DEFAULT_FROM_EMAIL='FolioMarket <sender@example.test>')
+class BrevoEmailTests(SimpleTestCase):
+    def test_send_mail_submits_utf8_message_to_brevo(self):
+        with patch('accounts.email_backend.urlopen') as post:
+            post.return_value.__enter__.return_value.status = 201
+            sent = send_mail('Chào mừng', 'Nội dung', None, ['buyer@example.test'])
+        request = post.call_args.args[0]
+        self.assertEqual(request.full_url, 'https://api.brevo.com/v3/smtp/email')
+        self.assertEqual(request.get_method(), 'POST')
+        self.assertEqual(request.get_header('Api-key'), 'test-key')
+        self.assertEqual(json.loads(request.data), {
+            'sender': {'name': 'FolioMarket', 'email': 'sender@example.test'},
+            'subject': 'Chào mừng', 'textContent': 'Nội dung', 'to': [{'email': 'buyer@example.test'}],
+        })
+        self.assertEqual(sent, 1)
+
+    def test_api_error_does_not_count_as_sent(self):
+        error = HTTPError('https://api.brevo.com/v3/smtp/email', 403, 'Forbidden', {}, None)
+        with patch('accounts.email_backend.urlopen', side_effect=error):
+            self.assertEqual(send_mail('Test', 'Body', None, ['buyer@example.test'], fail_silently=True), 0)
+            with self.assertRaises(HTTPError):
+                send_mail('Test', 'Body', None, ['buyer@example.test'])
 
 
 class AccountTests(TestCase):
