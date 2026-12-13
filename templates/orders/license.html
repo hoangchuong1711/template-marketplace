@@ -34,14 +34,15 @@
 
     <h2>Kích hoạt cho website của bạn</h2>
     <p>Một license dùng cho một domain, không đổi domain sau kích hoạt. Cho phép localhost để thử nghiệm.</p>
-    <label for="domain">Domain website</label>
-    <input id="domain" placeholder="example.com" disabled>
-
-    <div class="button-row mt-3">
-      <button class="btn btn-primary" disabled>Kích hoạt domain</button>
-      <button class="btn btn-outline-secondary" disabled>Tải payload đã ký</button>
-      <button class="btn btn-outline-secondary" disabled>Kiểm tra license</button>
-    </div>
-    <p class="help-text mt-3">Đang hoàn thiện ký Ed25519 và kiểm tra license. Các thao tác này chưa khả dụng.</p>
+    {% if not license.is_simulated and license.status != 'revoked' %}
+    <form method="post" action="{% url 'activate_license' license.pk %}">
+      {% csrf_token %}
+      <label for="domain">Domain website</label>
+      <input id="domain" name="domain" value="{{ license.domain }}" placeholder="example.com" required>
+      <button class="btn btn-primary mt-3">Kích hoạt domain</button>
+    </form>
+    <a class="btn btn-outline-secondary mt-3" href="{% url 'license_payload' license.pk %}">Tải license đã ký</a>
+    <p class="help-text mt-3">Kiểm tra license bằng POST /api/licenses/verify/ với JSON gồm license và domain.</p>
+    {% endif %}
   </div>
 {% endblock %}

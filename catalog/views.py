@@ -7,13 +7,14 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q, F
 from django.shortcuts import get_object_or_404, redirect, render
+from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods
 from accounts.models import User
 from analytics.models import AffiliateClick, AuditLog
 from .forms import CatalogFilterForm, DraftForm
-from .models import Category, Product, ProductVersion
+from .models import Category, Product, ProductVersion, VersionAsset
 
 
 def public_products():
@@ -101,7 +102,7 @@ def draft(request, product_id=None, version_id=None):
         version = get_object_or_404(ProductVersion, pk=version_id, product__author=request.user, status__in=['draft', 'rejected'])
         product = version.product
         initial['category'] = product.category
-    form = DraftForm(request.POST or None, instance=version, initial=initial)
+    form = DraftForm(request.POST or None, request.FILES or None, instance=version, initial=initial)
     if product:
         form.fields['category'].disabled = True
     if request.method == 'POST' and form.is_valid():
@@ -113,6 +114,10 @@ def draft(request, product_id=None, version_id=None):
             form.add_error('version_label', 'Phiên bản này đã tồn tại.')
         else:
             with transaction.atomic():
+                if version:
+                    locked = ProductVersion.objects.select_for_update().get(pk=version.pk)
+                    if locked.status not in ['draft', 'rejected']:
+                        raise PermissionDenied
                 if not product:
                     product = Product.objects.create(author=request.user, category=form.cleaned_data['category'],
                         slug=(slugify(form.cleaned_data['title'])[:35] or 'template') + '-' + uuid.uuid4().hex[:8])
@@ -120,6 +125,37 @@ def draft(request, product_id=None, version_id=None):
                 saved.product = product
                 saved.status = 'draft'
                 saved.save()
+                zip_file = form.cleaned_data.get('zip_file')
+                image = form.cleaned_data.get('preview_image')
+                asset = VersionAsset.objects.filter(version=saved).first()
+                if zip_file:
+                    if not asset:
+                        asset = VersionAsset(version=saved)
+                    asset.zip_data, asset.sha256 = zip_file
+                if asset:
+                    if image:
+                        asset.image_data = image
+                        saved.image_path = f'/previews/{saved.pk}/'
+                        saved.save(update_fields=['image_path'])
+                    asset.save()
+                if request.POST.get('action') == 'submit':
+                    if not asset:
+                        messages.error(request, 'Đã lưu nháp. Cần upload ZIP trước khi gửi duyệt.')
+                    else:
+                        saved.status = 'pending_review'
+                        saved.save(update_fields=['status'])
+                        AuditLog.objects.create(actor=request.user, action='Gửi duyệt phiên bản', target=str(saved.pk), outcome='pending_review')
             messages.success(request, 'Đã lưu bản nháp. Bản đang bán vẫn được giữ nguyên.')
             return redirect('author_products')
     return render(request, 'catalog/draft.html', {'title': 'Chỉnh sửa bản nháp' if version else 'Tạo phiên bản mới', 'form': form, 'account': True})
+
+
+def preview_image(request, version_id):
+    version = get_object_or_404(ProductVersion, pk=version_id)
+    if version.status != 'approved' and not (request.user.is_authenticated and
+            (request.user.is_staff or request.user.pk == version.product.author_id)):
+        raise PermissionDenied
+    asset = get_object_or_404(VersionAsset.objects.only('image_data'), version=version)
+    response = HttpResponse(bytes(asset.image_data), content_type='image/jpeg')
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response

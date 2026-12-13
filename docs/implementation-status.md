@@ -1,3 +1,5 @@
+> Cập nhật 13/12/2026: đã bổ sung code luồng upload/duyệt, checkout VNPay, IPN/đối soát, ký/kích hoạt license, tải ZIP và email xác nhận. Xem [hướng dẫn kiểm tra](vnpay-sandbox.md). Chưa nghiệm thu giao dịch Sandbox thật của bản code mới. Phần bên dưới lưu kết quả giai đoạn trước, không dùng làm trạng thái mới nhất.
+
 # Trạng thái triển khai giai đoạn đầu
 
 Cập nhật 05/12/2026. Windows, Python 3.13.0, Django 5.2.20, SQLite. Đây là bản nền tảng và giao diện local, **chưa hoàn thành A01–A17**. Không có giao dịch VNPay, email SMTP, ZIP tải thật, license ký hoặc PDF được nghiệm thu. Báo cáo môn học và video chưa thuộc lần bàn giao này.

@@ -25,7 +25,7 @@
       <section class="panel">
         {% for product in products %}
           <div class="cart-row">
-            <img src="{% static product.current_version.image_path %}" alt="{{ product.current_version.title }}">
+            <img src="{{ product.current_version.image_url }}" alt="{{ product.current_version.title }}">
 
             <div>
               <h3>

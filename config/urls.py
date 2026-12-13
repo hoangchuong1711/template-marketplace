@@ -7,6 +7,7 @@ from accounts import views as accounts
 from catalog import views as catalog
 from orders import views as orders
 from orders import vnpay
+from orders import fulfillment
 from analytics import views as analytics
 
 admin.site.site_header = 'FolioMarket · Quản trị dữ liệu'
@@ -33,6 +34,14 @@ urlpatterns = [
     path('checkout/', orders.checkout, name='checkout'),
     path('payments/vnpay/ipn/', vnpay.ipn, name='vnpay_ipn'),
     path('payments/vnpay/return/', vnpay.payment_return, name='vnpay_return'),
+    path('orders/<int:order_id>/pay/', orders.pay_order, name='pay_order'),
+    path('orders/<int:order_id>/reconcile/', orders.reconcile_order, name='reconcile_order'),
+    path('orders/<int:order_id>/cancel/', orders.cancel_order, name='cancel_order'),
+    path('licenses/<int:license_id>/activate/', fulfillment.activate, name='activate_license'),
+    path('licenses/<int:license_id>/payload/', fulfillment.payload, name='license_payload'),
+    path('api/licenses/verify/', fulfillment.verify, name='verify_license'),
+    path('downloads/<int:version_id>/', fulfillment.download, name='download'),
+    path('previews/<int:version_id>/', catalog.preview_image, name='preview_image'),
     path('orders/', orders.order_list, name='orders'),
     path('orders/<int:order_id>/', orders.order_detail, name='order_detail'),
     path('payments/results/<int:order_id>/', orders.order_detail, {'result': True}, name='payment_result'),

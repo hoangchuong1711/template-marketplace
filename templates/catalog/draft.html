@@ -8,7 +8,7 @@
     <p>Mỗi lần thay đổi nội dung bán hàng tạo một phiên bản mới.</p>
   </div>
 
-  <form method="post" class="panel draft-form">
+  <form method="post" enctype="multipart/form-data" class="panel draft-form">
     {% csrf_token %}
     {% include 'includes/form.html' %}
     <hr>
@@ -16,16 +16,9 @@
     <h2>Tài nguyên phiên bản</h2>
     <p>Ảnh xem trước và mã nguồn sẽ được kiểm tra trước khi xuất bản.</p>
 
-    <div class="upload-placeholder">
-      <span>↑</span>
-      <strong>Upload ZIP và ảnh xem trước</strong>
-      <p>Chưa khả dụng · Đang hoàn thiện kiểm tra định dạng và an toàn file.</p>
-      <input type="file" disabled aria-label="Upload chưa khả dụng">
-    </div>
-
     <div class="button-row mt-4">
       <button class="btn btn-primary">Lưu bản nháp</button>
-      <button type="button" class="btn btn-outline-secondary" disabled>Gửi duyệt · Chờ upload an toàn</button>
+      <button name="action" value="submit" class="btn btn-outline-secondary">Lưu và gửi duyệt</button>
       <a href="{% url 'author_products' %}">Quay lại</a>
     </div>
   </form>

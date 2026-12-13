@@ -52,3 +52,21 @@ class ProductVersion(models.Model):
 
     def __str__(self):
         return f'{self.title} · {self.version_label}'
+
+    @property
+    def image_url(self):
+        from django.templatetags.static import static
+        if self.image_path.startswith('/previews/'):
+            return self.image_path
+        if self.image_path:
+            return static(self.image_path)
+        return ''
+
+
+class VersionAsset(models.Model):
+    # Separate table keeps ZIP bytes out of catalog and dashboard queries.
+    # Small demo assets persist across Render Free deployments in PostgreSQL.
+    version = models.OneToOneField(ProductVersion, on_delete=models.PROTECT, related_name='asset')
+    zip_data = models.BinaryField()
+    sha256 = models.CharField(max_length=64)
+    image_data = models.BinaryField(blank=True, default=bytes)

@@ -13,7 +13,7 @@
     <div class="library-grid">
       {% for license in licenses %}
         <article class="panel library-card">
-          <img src="{% static license.order_item.version.image_path %}" alt="{{ license.order_item.title }}">
+          <img src="{{ license.order_item.version.image_url }}" alt="{{ license.order_item.title }}">
 
           <div>
             <h3>{{ license.order_item.title }}</h3>
@@ -30,7 +30,7 @@
 
             <div class="button-row mt-3">
               <a class="btn btn-outline-primary" href="{% url 'license' license.pk %}">Xem license</a>
-              <button class="btn btn-outline-secondary" disabled>Tải ZIP · Chưa mở</button>
+              {% if not license.is_simulated and license.status != 'revoked' %}<form method="post" action="{% url 'download' license.order_item.version_id %}">{% csrf_token %}<button class="btn btn-primary">Tải ZIP</button></form>{% endif %}
             </div>
           </div>
         </article>

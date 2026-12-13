@@ -47,6 +47,14 @@ class PaymentAttempt(models.Model):
     resolved_at = models.DateTimeField(null=True, blank=True)
     failure_code = models.CharField(max_length=50, blank=True)
     is_simulated = models.BooleanField(default=False)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    provider_transaction_id = models.CharField(max_length=32, null=True, blank=True, unique=True)
+    currency = models.CharField(max_length=3, default='VND')
+    last_queried_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['order'], condition=models.Q(status='pending'),
+                                              name='one_pending_attempt_per_order')]
 
 
 class License(models.Model):
@@ -58,6 +66,9 @@ class License(models.Model):
     activated_at = models.DateTimeField(null=True, blank=True)
     revoked_reason = models.TextField(blank=True)
     is_simulated = models.BooleanField(default=False)
+    payload = models.JSONField(default=dict, blank=True)
+    signature = models.TextField(blank=True)
+    signing_key_id = models.CharField(max_length=100, blank=True)
 
 
 class Download(models.Model):
@@ -67,3 +78,13 @@ class Download(models.Model):
     occurred_at = models.DateTimeField(default=timezone.now)
     source = models.CharField(max_length=100, default='direct')
     is_simulated = models.BooleanField(default=False)
+
+
+class EmailDelivery(models.Model):
+    order = models.OneToOneField(Order, on_delete=models.PROTECT, related_name='email_delivery')
+    status = models.CharField(max_length=12, default='pending', choices=[
+        ('pending', 'Đang chờ'), ('sending', 'Đang gửi'), ('sent', 'Đã gửi'), ('failed', 'Thất bại')])
+    attempt_count = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(default=timezone.now)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    error_code = models.CharField(max_length=80, blank=True)

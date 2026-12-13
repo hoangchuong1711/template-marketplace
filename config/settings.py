@@ -93,7 +93,7 @@ EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', 'False').lower() == 'true'
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'FolioMarket <no-reply@example.test>')
 EMAIL_TIMEOUT = 10
 BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
-# Reserved configuration: payment and signing are not implemented in phase one.
+# Sandbox payment and license signing. Secrets never belong in source control.
 VNPAY_TMN_CODE = os.environ.get('VNPAY_TMN_CODE', '')
 VNPAY_HASH_SECRET = os.environ.get('VNPAY_HASH_SECRET', '')
 VNPAY_PAYMENT_URL = os.environ.get('VNPAY_PAYMENT_URL', '')
@@ -102,5 +102,9 @@ VNPAY_RETURN_URL = os.environ.get('VNPAY_RETURN_URL', '')
 VNPAY_IPN_URL = os.environ.get('VNPAY_IPN_URL', '')
 LICENSE_PRIVATE_KEY_PATH = os.environ.get('LICENSE_PRIVATE_KEY_PATH', '')
 LICENSE_KEY_ID = os.environ.get('LICENSE_KEY_ID', '')
+LICENSE_PRIVATE_KEY_BASE64 = os.environ.get('LICENSE_PRIVATE_KEY_BASE64', '')
+VNPAY_EXPIRE_MINUTES = int(os.environ.get('VNPAY_EXPIRE_MINUTES', '15'))
+# A demo budget for database-backed files, separate from the ZIP bomb limits.
+MAX_DEMO_ZIP_BYTES = 5 * 1024 * 1024
 DEMO_MODE = DEBUG and os.environ.get('DEMO_MODE', 'False').lower() == 'true'
 STAGING_SEED_ENABLED = os.environ.get('STAGING_SEED_ENABLED', '').lower() == 'true'

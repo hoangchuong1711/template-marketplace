@@ -1,3 +1,5 @@
+> Luồng thanh toán/cấp quyền mới: xem [cấu hình và kiểm tra VNPay Sandbox](docs/vnpay-sandbox.md). Cần cài dependency, migrate và cấu hình khóa Ed25519 trước khi test checkout.
+
 # FolioMarket — Template Marketplace
 
 Đồ án môn Thương mại điện tử (ECOM430984): sàn bán giao diện website HTML/CSS/JavaScript có sẵn, hỗ trợ nhiều tác giả. Khách mua quyền sử dụng không độc quyền, tải ZIP và nhận License Key có chữ ký số.

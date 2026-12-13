@@ -10,6 +10,7 @@ from django.db import transaction
 from django.utils import timezone
 from accounts.models import User
 from catalog.models import Category, Product, ProductVersion
+from catalog.demo_assets import prepare_demo_asset
 from orders.models import Order, OrderItem, PaymentAttempt, License, Download
 from analytics.models import Event, AffiliateClick, AuditLog
 from analytics.previews import preview_svg
@@ -88,8 +89,9 @@ class Command(BaseCommand):
                     (previews / f'template-{index+1}.svg').write_text(preview_svg(index, title, category_index), encoding='utf-8')
                 price = 0 if index >= 48 else rng.choice([149000, 199000, 249000, 299000, 399000, 499000])
                 version = ProductVersion.objects.create(product=product, version_label='1.0', title=title,
-                    description=f'{title} là thiết kế mẫu dành cho {category.name.lower()}. Bố cục có phân cấp rõ ràng, khoảng trắng thoáng và màu sắc dễ tùy biến.\n\nPreview được tự tạo cho FolioMarket, không sao chép giao diện thương mại. Giai đoạn này chưa cung cấp gói mã nguồn ZIP hoặc demo trực tiếp.',
+                    description=f'{title} là thiết kế mẫu dành cho {category.name.lower()}. Bố cục có phân cấp rõ ràng, khoảng trắng thoáng và màu sắc dễ tùy biến.\n\nPreview được tự tạo cho FolioMarket, không sao chép giao diện thương mại. Gói ZIP đi kèm là HTML/CSS tối giản để thử luồng tải, không phải bản đầy đủ của ảnh minh họa.',
                     price_vnd=price, image_path=image_path, status='approved', is_simulated=True)
+                prepare_demo_asset(version)
                 ProductVersion.objects.filter(pk=version.pk).update(created_at=start_at - timedelta(days=1))
                 product.current_version = version
                 product.save()

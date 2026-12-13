@@ -3,7 +3,7 @@
 <article class="product-card">
   <a class="preview-link" href="{% url 'detail' product.slug %}">
     {% if product.current_version.image_path %}
-      <img src="{% static product.current_version.image_path %}" alt="Xem trước {{ product.current_version.title }}" loading="lazy" width="720" height="480">
+      <img src="{{ product.current_version.image_url }}" alt="Xem trước {{ product.current_version.title }}" loading="lazy" width="720" height="480">
     {% else %}
       <div class="preview-empty">
         Chưa có ảnh xem trước

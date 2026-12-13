@@ -20,9 +20,9 @@ Session, CSRF, password hashing và escaping do Django đảm nhiệm. Cookie Se
 
 ## 2. VNPay Sandbox
 
-Huong dan cap nhat, URL dang ky va trang thai tich hop: [vnpay-sandbox.md](vnpay-sandbox.md).
+Trạng thái triển khai, cấu hình khóa license và các bước kiểm tra: [vnpay-sandbox.md](vnpay-sandbox.md).
 
-Hai endpoint GET IPN/Return da co trong code. Can deploy va kiem tra truoc khi dang ky. Checkout van khoa. Chua co xu ly thanh toan, cap license hoac doi soat. Them merchant credential khong tu mo thanh toan.
+Code đã nối checkout, IPN/Return, đối soát có chữ ký và cấp quyền. Cần deploy migration, cấu hình khóa ký riêng và kiểm tra Sandbox thật trước nghiệm thu. Các phần bên dưới là tài liệu thiết kế trước đây; đối chiếu hướng dẫn cập nhật để biết trạng thái hiện tại.
 
 ## 3. Brevo SMTP — gửi email thật, email giao dịch chưa có
 
