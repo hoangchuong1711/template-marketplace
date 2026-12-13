@@ -29,10 +29,6 @@
       <p>
         Quyền sử dụng không độc quyền cho một website / domain. Bạn được chỉnh sửa template, không được bán lại nguyên gói. Mỗi đơn giữ phiên bản đã mua.
       </p>
-      <label class="check-label">
-        <input type="checkbox" disabled>
-        Tôi đã đọc điều khoản quyền sử dụng (mở khi thanh toán khả dụng).
-      </label>
     </section>
 
     <aside class="panel">
@@ -43,11 +39,14 @@
         <strong>{{ total|vnd }}</strong>
       </div>
 
-      <div class="notice warning mt-4">
-        {{ notice }}
-      </div>
-      <button class="btn btn-primary w-100" disabled>Thanh toán qua VNPay Sandbox</button>
-      <p class="help-text mt-3">Chưa phát sinh giao dịch hoặc quyền tải.</p>
+      {% if notice %}<div class="notice warning mt-4">{{ notice }}</div>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+        <label class="check-label"><input type="checkbox" name="accept_terms" value="yes" required> Tôi đồng ý điều khoản quyền sử dụng.</label>
+        <button class="btn btn-primary w-100" {% if notice %}disabled{% endif %}>Thanh toán qua VNPay Sandbox</button>
+      </form>
+      <p class="help-text mt-3">Môi trường thử nghiệm. Quyền tải xuất hiện sau khi backend xác nhận thanh toán.</p>
       <a href="{% url 'cart' %}">← Quay lại giỏ hàng</a>
     </aside>
   </div>

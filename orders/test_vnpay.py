@@ -35,13 +35,13 @@ class SandboxPreparationTests(TestCase):
     def test_valid_callback_repeats_never_create_rights_during_preparation(self):
         for _ in range(2):
             response = self.client.get('/payments/vnpay/ipn/?' + self.signed_query())
-            self.assertEqual(response.json()['RspCode'], '99')
+            self.assertEqual(response.json()['RspCode'], '01')
         self.assertFalse(Order.objects.exists())
         self.assertFalse(License.objects.exists())
 
     def test_return_never_claims_paid_from_query(self):
         self.assertEqual(self.client.get('/payments/vnpay/return/').status_code, 200)
         response = self.client.get('/payments/vnpay/return/?' + self.signed_query())
-        self.assertContains(response, 'chưa mở xử lý giao dịch')
+        self.assertEqual(response.status_code, 404)
         self.assertEqual(self.client.get('/payments/vnpay/return/?status=paid').status_code, 400)
         self.assertFalse(Order.objects.exists())

@@ -59,8 +59,12 @@
       <button class="btn btn-outline-secondary" disabled>Tải chứng từ PDF · Chưa mở</button>
 
       {% if order.status != 'paid' %}
-        <button class="btn btn-outline-secondary" disabled>Thử thanh toán lại · Chưa mở</button>
-        <button class="btn btn-outline-secondary" disabled>Hủy đơn · Chờ tích hợp đối soát</button>
+        {% if not order.is_simulated and order.status == 'pending' %}
+        <form method="post" action="{% url 'pay_order' order.pk %}">{% csrf_token %}<button class="btn btn-primary">Tiếp tục / thử thanh toán lại</button></form>
+        <form method="post" action="{% url 'reconcile_order' order.pk %}">{% csrf_token %}<button class="btn btn-outline-primary">Kiểm tra kết quả VNPay</button></form>
+        <form method="post" action="{% url 'cancel_order' order.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary">Kiểm tra và hủy đơn</button></form>
+        {% endif %}
+
       {% endif %}
     </div>
   </div>
