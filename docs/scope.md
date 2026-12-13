@@ -47,7 +47,7 @@ Nguồn yêu cầu là đề ECOM430984 và phần trao đổi chuẩn bị dự
 1. VNPay Sandbox: tạo giao dịch, nhận và xác minh thông báo backend.
 2. Chữ ký số license bằng thư viện mật mã và API kiểm tra mẫu.
 3. Chứng từ PDF: tải xác nhận giao dịch đã trả tiền; đây không phải hóa đơn thuế hợp pháp.
-4. Brevo SMTP: gửi email giao dịch, kiểm tra email đến hộp thư thật của người nhận.
+4. Brevo API: gửi email giao dịch trên Render, kiểm tra email đến hộp thư thật. SMTP là cấu hình thay thế cho môi trường hỗ trợ.
 
 Đây là phương án triển khai bốn tích hợp, **chưa phải xác nhận của giảng viên về cách đếm dịch vụ**. Cần xác nhận sớm liệu ký số và PDF có được tính riêng, Brevo SMTP có đáp ứng tiêu chí hay không. Nếu cần thay một dịch vụ, cập nhật phạm vi trước khi code dịch vụ thay thế; không tự thêm bản đồ/AI không phục vụ nghiệp vụ.
 
@@ -57,7 +57,7 @@ Không bán hosting/domain, thiết kế thuê, trình kéo thả, subscription,
 
 ## Lộ trình triển khai
 
-Mọi bước dưới đây **chưa triển khai**. Mỗi bước là một nhóm công việc nhỏ; không cần xây thêm công cụ quản lý riêng.
+Các bước dưới đây là kế hoạch ban đầu. Xem [tiến độ hiện tại](implementation-status.md) để phân biệt phần đã triển khai và phần chờ nghiệm thu.
 
 | Bước | Công việc | Điều kiện xong |
 |---|---|---|

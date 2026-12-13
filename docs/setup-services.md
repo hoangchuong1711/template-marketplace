@@ -1,5 +1,7 @@
 # Cấu hình dịch vụ FolioMarket
 
+> Cập nhật 13/12/2026: các phần "chưa triển khai" phía dưới là ghi chú lịch sử. Render dùng Brevo API; giao dịch, license và email đã có code. PDF bổ sung trong đợt mới. Xem [hướng dẫn VNPay](vnpay-sandbox.md), [phát hành phần mới](growth-checklist.md) và [tiến độ nghiệm thu](implementation-status.md).
+
 Ngày kiểm tra nguồn chính thức: 05/12/2026. Đây là hướng dẫn chuẩn bị cho giai đoạn tiếp theo, không phải bằng chứng nghiệm thu tích hợp. Ứng dụng hiện chạy local khi chưa có VNPay hoặc SMTP.
 
 ## 1. Cấu hình Django và đường dẫn

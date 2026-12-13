@@ -1,4 +1,4 @@
-> Luồng thanh toán/cấp quyền mới: xem [cấu hình và kiểm tra VNPay Sandbox](docs/vnpay-sandbox.md). Cần cài dependency, migrate và cấu hình khóa Ed25519 trước khi test checkout.
+> Cập nhật 13/12/2026: xem [tiến độ hiện tại](docs/implementation-status.md) và [phát hành PDF, SEO, tracking](docs/growth-checklist.md). Luồng thanh toán/cấp quyền: [VNPay Sandbox](docs/vnpay-sandbox.md). Cần cài dependency và migrate trước khi chạy bản mới.
 
 # FolioMarket — Template Marketplace
 

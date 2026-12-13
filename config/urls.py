@@ -8,7 +8,10 @@ from catalog import views as catalog
 from orders import views as orders
 from orders import vnpay
 from orders import fulfillment
+from orders import receipts
 from analytics import views as analytics
+from analytics import tracking
+from catalog import seo
 
 admin.site.site_header = 'FolioMarket · Quản trị dữ liệu'
 admin.site.site_title = 'FolioMarket Admin'
@@ -19,6 +22,9 @@ def health(request):
     return HttpResponse('OK', content_type='text/plain')
 
 urlpatterns = [
+    path('events/', tracking.events, name='events'),
+    path('robots.txt', seo.robots, name='robots'),
+    path('sitemap.xml', seo.sitemap, name='sitemap'),
     path('healthz/', health, name='health'),
     path('', catalog.home, name='home'),
     path('templates/', catalog.catalog, name='catalog'),
@@ -35,6 +41,7 @@ urlpatterns = [
     path('payments/vnpay/ipn/', vnpay.ipn, name='vnpay_ipn'),
     path('payments/vnpay/return/', vnpay.payment_return, name='vnpay_return'),
     path('orders/<int:order_id>/pay/', orders.pay_order, name='pay_order'),
+    path('orders/<int:order_id>/receipt/', receipts.receipt, name='receipt'),
     path('orders/<int:order_id>/reconcile/', orders.reconcile_order, name='reconcile_order'),
     path('orders/<int:order_id>/cancel/', orders.cancel_order, name='cancel_order'),
     path('licenses/<int:license_id>/activate/', fulfillment.activate, name='activate_license'),
