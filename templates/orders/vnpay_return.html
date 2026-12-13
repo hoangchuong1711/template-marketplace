@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="panel">
+  <h1>Kết quả VNPay Sandbox</h1>
+  <p role="status">{{ payment_message }}</p>
+  <a class="btn btn-primary" href="{% url 'orders' %}">Xem đơn hàng</a>
+  <a href="{% url 'catalog' %}">Tiếp tục xem template</a>
+</section>
+{% endblock %}

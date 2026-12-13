@@ -6,6 +6,7 @@ from django.shortcuts import render
 from accounts import views as accounts
 from catalog import views as catalog
 from orders import views as orders
+from orders import vnpay
 from analytics import views as analytics
 
 admin.site.site_header = 'FolioMarket · Quản trị dữ liệu'
@@ -30,6 +31,8 @@ urlpatterns = [
     path('cart/remove/<int:product_id>/', orders.remove_cart, name='remove_cart'),
     path('cart/refresh/', orders.refresh_cart, name='refresh_cart'),
     path('checkout/', orders.checkout, name='checkout'),
+    path('payments/vnpay/ipn/', vnpay.ipn, name='vnpay_ipn'),
+    path('payments/vnpay/return/', vnpay.payment_return, name='vnpay_return'),
     path('orders/', orders.order_list, name='orders'),
     path('orders/<int:order_id>/', orders.order_detail, name='order_detail'),
     path('payments/results/<int:order_id>/', orders.order_detail, {'result': True}, name='payment_result'),

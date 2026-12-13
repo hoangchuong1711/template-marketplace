@@ -18,32 +18,11 @@ Chạy `python scripts/init_local.py` để tạo `.env` từ `.env.example`, v�
 
 Session, CSRF, password hashing và escaping do Django đảm nhiệm. Cookie Secure bật khi DEBUG=False. Khi triển khai cần HTTPS, web server phục vụ static, cấu hình proxy đúng và rà soát `check --deploy`; chưa có cấu hình production trong đợt này.
 
-## 2. VNPay Sandbox — chưa có mã tích hợp
+## 2. VNPay Sandbox
 
-Mục đích: thanh toán đơn bằng Sandbox, xác minh kết quả ở backend trước khi cấp quyền. **Cần tài khoản Sandbox**, không dùng tài khoản ngân hàng hoặc giao dịch thật làm dữ liệu thử.
+Huong dan cap nhat, URL dang ky va trang thai tich hop: [vnpay-sandbox.md](vnpay-sandbox.md).
 
-Nguồn đã kiểm tra:
-
-- [Hướng dẫn tích hợp PAY chính thức](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html).
-- [Đăng ký thông tin kết nối Sandbox](https://sandbox.vnpayment.vn/devreg/) — liên kết đăng ký được tài liệu PAY chỉ dẫn; chưa gửi đăng ký.
-- [Truy vấn giao dịch và hoàn tiền](https://sandbox.vnpayment.vn/apis/docs/truy-van-hoan-tien/querydr%26refund.html). Scope hiện chỉ cần truy vấn, không triển khai hoàn tiền.
-
-Các bước chuẩn bị:
-
-1. Đăng ký merchant Sandbox, nhận `vnp_TmnCode`, `vnp_HashSecret` và xác nhận cấu hình được cấp.
-2. Điền merchant vào `VNPAY_TMN_CODE`, secret vào `VNPAY_HASH_SECRET` trong `.env`.
-3. `VNPAY_PAYMENT_URL` và `VNPAY_QUERY_URL` trong file mẫu lấy từ tài liệu PAY/query chính thức. Kiểm tra lại với merchant được cấp trước khi tích hợp; không đổi sang môi trường thật.
-4. Chuẩn bị hostname HTTPS công khai cho backend. `localhost` không nhận IPN từ máy chủ VNPay. Nếu dùng tunnel phát triển, tự chọn công cụ và thiết lập HTTPS; mỗi lần URL thay đổi phải cập nhật origin/host/URL và cấu hình merchant.
-5. Sau khi code các route, điền URL đầy đủ `/payments/vnpay/return/` vào `VNPAY_RETURN_URL`, `/payments/vnpay/ipn/` vào `VNPAY_IPN_URL`; gửi IPN URL cho VNPay theo hướng dẫn. **Hai route này hiện chưa tồn tại**, không đăng ký như endpoint đã hoạt động.
-6. `PUBLIC_BASE_URL`, allowed hosts và CSRF origins phải khớp địa chỉ truy cập. IPN chỉ được miễn CSRF riêng tại route tích hợp sau này, vẫn phải xác minh chữ ký; không tắt CSRF toàn ứng dụng.
-
-Tất cả biến `VNPAY_*` hiện chỉ được đọc vào settings để chuẩn bị, **chưa được dùng gửi yêu cầu**. Điền đủ credential vẫn không mở nút thanh toán. POST checkout hiện trả 503 và không tạo đơn, payment attempt hoặc license.
-
-Còn phải viết: snapshot checkout và token chống lặp; tạo URL ký theo tài liệu; xác minh merchant/reference/currency/amount/chữ ký/kết quả; IPN/return; đối soát; retry/hủy/hết hạn; transaction cấp license; idempotency và audit. Không tự đặt thời hạn cổng, response code hoặc cách ký khác tài liệu.
-
-Sau khi hoàn thiện mã: thực hiện giao dịch Sandbox thật, lưu bằng chứng đã che secret; kiểm tra callback giả/lặp, tiền sai, callback đến muộn, mất IPN và đối soát. Trạng thái trình duyệt không được dùng làm nguồn xác nhận thanh toán.
-
-Lỗi cần phân biệt: credential sai → kiểm tra merchant/secret và môi trường; IPN không tới → kiểm tra HTTPS, DNS/tunnel và route; chữ ký sai → đối chiếu encoding/thứ tự trường theo tài liệu; pending kéo dài → đối soát, không sửa paid bằng Admin. Hiện checkout bị chặn là trạng thái dự kiến, không phải lỗi credential.
+Hai endpoint GET IPN/Return da co trong code. Can deploy va kiem tra truoc khi dang ky. Checkout van khoa. Chua co xu ly thanh toan, cap license hoac doi soat. Them merchant credential khong tu mo thanh toan.
 
 ## 3. Brevo SMTP — gửi email thật, email giao dịch chưa có
 
