@@ -56,7 +56,9 @@
     </div>
 
     <div class="button-row mt-4">
-      <button class="btn btn-outline-secondary" disabled>Tải chứng từ PDF · Chưa mở</button>
+      {% if order.status == 'paid' and not order.is_simulated %}
+        <a class="btn btn-outline-primary" href="{% url 'receipt' order.pk %}">Tải chứng từ PDF</a>
+      {% endif %}
 
       {% if order.status != 'paid' %}
         {% if not order.is_simulated and order.status == 'pending' %}

@@ -25,6 +25,7 @@ def send_order_email(order_id):
         count = send_mail(f'FolioMarket: xác nhận đơn {order}',
             f'Đơn {order} đã thanh toán {order.total_vnd:,} VND.\n'
             f'Tải template và kích hoạt license tại {settings.PUBLIC_BASE_URL}/library/\n'
+            f'Chứng từ PDF (cần đăng nhập): {settings.PUBLIC_BASE_URL}/orders/{order.pk}/receipt/\n'
             'Đây là giao dịch VNPay Sandbox phục vụ đồ án.', settings.DEFAULT_FROM_EMAIL, [order.buyer.email])
         if count != 1:
             raise RuntimeError('Email not accepted')
