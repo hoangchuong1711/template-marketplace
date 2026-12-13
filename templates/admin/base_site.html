@@ -1,0 +1,27 @@
+{% extends "admin/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | FolioMarket Admin{% endblock %}
+
+{% block dark-mode-vars %}{% endblock %}
+{% block responsive %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+
+{% block branding %}
+  <div id="site-name"><a class="folio-admin-brand" href="{% url 'admin:index' %}">folio<span>market</span></a></div>
+  <span class="folio-admin-label">Quản trị dữ liệu</span>
+{% endblock %}
+
+{% block userlinks %}
+  <a href="{% url 'dashboard' %}">Dashboard</a> /
+  <a href="{% url 'home' %}">Xem website</a> /
+  {% if user.has_usable_password %}
+    <a href="{% url 'admin:password_change' %}">{% translate 'Change password' %}</a> /
+  {% endif %}
+  <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+    {% csrf_token %}
+    <button type="submit">{% translate 'Log out' %}</button>
+  </form>
+{% endblock %}
