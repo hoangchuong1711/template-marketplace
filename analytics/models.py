@@ -20,6 +20,12 @@ class Event(models.Model):
     order = models.ForeignKey('orders.Order', null=True, blank=True, on_delete=models.PROTECT)
     source = models.CharField(max_length=100, default='direct')
     is_simulated = models.BooleanField(default=False)
+    medium = models.CharField(max_length=100, blank=True)
+    campaign = models.CharField(max_length=200, blank=True)
+    session_identifier = models.CharField(max_length=64, blank=True, db_index=True)
+    device_type = models.CharField(max_length=10, default='unknown')
+    page_path = models.CharField(max_length=300, blank=True)
+    received_at = models.DateTimeField(default=timezone.now)
 
 
 class AuditLog(models.Model):

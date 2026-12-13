@@ -50,6 +50,13 @@
     Phần sàn là doanh thu ròng theo mô hình demo, trước phí cổng, thuế và chi phí vận hành. Không phải lợi nhuận ròng.
   </p>
 
+  <section class="panel mb-4">
+    <h2>Hành vi truy cập</h2>
+    <p>Lượt xem trang: {{ traffic.counts.page_view|default:0 }} · Lượt xem sản phẩm: {{ traffic.counts.product_view|default:0 }} · Phiên có lượt xem: {{ traffic.sessions|default:0 }}</p>
+    <p>Thêm giỏ: {{ traffic.counts.add_to_cart|default:0 }} · Checkout: {{ traffic.counts.begin_checkout|default:0 }} · Purchase: {{ traffic.counts.purchase|default:0 }}</p>
+    <p>Desktop: {{ traffic.devices.desktop|default:0 }} · Mobile: {{ traffic.devices.mobile|default:0 }} · Tablet: {{ traffic.devices.tablet|default:0 }} · Chưa rõ: {{ traffic.devices.unknown|default:0 }}</p>
+    <p class="help-text">Thiết bị tính theo lượt xem trang, suy ra từ User-Agent. Phiên không đồng nghĩa số người. Khi lọc danh mục, chỉ đếm event có sản phẩm thuộc danh mục đó; checkout/purchase cấp đơn không chia theo danh mục trong bảng này. Lượt xem cần JavaScript và có thể thiếu do trình chặn tracking.</p>
+  </section>
   <div class="charts-grid">
     {% for chart in charts %}
       <section class="panel chart-panel">

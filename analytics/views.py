@@ -9,6 +9,7 @@ from orders.models import OrderItem
 from .forms import ReportFilterForm
 from .models import AffiliateClick
 from .reports import dashboard_report, paid_items
+from .traffic import traffic_summary
 
 
 @login_required
@@ -40,7 +41,8 @@ def dashboard(request, data=False):
     valid = form.is_valid()
     report = dashboard_report(form.cleaned_data) if valid else {'charts': [], 'items': [], 'attempts': [], 'audit': []}
     if data:
-        return JsonResponse({'charts': report['charts'], 'errors': form.errors}, status=200 if valid else 400)
+        return JsonResponse({'charts': report['charts'], 'traffic': traffic_summary(form.cleaned_data) if valid else {},
+                             'errors': form.errors}, status=200 if valid else 400)
     items = report['items']
     month = request.GET.get('month')
     product = request.GET.get('product')
@@ -53,5 +55,6 @@ def dashboard(request, data=False):
         report['attempts'] = [a for a in report['attempts'] if timezone.localtime(a.resolved_at).strftime('%Y-%m-%d') == day]
         report['activity_details'] = [a for a in report.get('activity_details', []) if timezone.localtime(a['time']).strftime('%Y-%m-%d') == day]
     report['detail_items'] = items
+    report['traffic'] = traffic_summary(form.cleaned_data) if valid else {}
     report.update({'title': 'Tổng quan kinh doanh', 'form': form, 'dashboard': True})
     return render(request, 'analytics/dashboard.html', report)

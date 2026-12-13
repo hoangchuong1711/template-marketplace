@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST, require_GET
 from analytics.models import Event
+from analytics.tracking import attribution, record_event
 from catalog.models import VersionAsset
 from catalog.views import public_products
 from .models import License, Download
@@ -37,9 +38,8 @@ def activate(request, license_id):
                 license.activated_at = timezone.now()
                 license.save(update_fields=['domain', 'status', 'activated_at'])
                 sign_license(license)
-                Event.objects.get_or_create(event_id=f'activate:{license.pk}', defaults={
-                    'name': 'license_activate', 'user': request.user, 'product_id': license.order_item.product_id,
-                    'order_id': license.order_item.order_id, 'source': license.order_item.order.source})
+                record_event(request, 'license_activate', product=license.order_item.product,
+                    order=license.order_item.order, event_id=f'activate:{license.pk}')
         messages.success(request, 'License đã kích hoạt cho ' + domain)
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
@@ -100,18 +100,19 @@ def download(request, version_id):
         return JsonResponse({'error': 'Bạn không có quyền tải phiên bản này.'}, status=403)
     asset = get_object_or_404(VersionAsset, version_id=version_id)
     if free_product:
-        source = request.session.get('traffic_source', 'direct')
+        context = attribution(request)
         license = None
         product_id = free_product.pk
         event_name = 'free_download'
     else:
-        source = license.order_item.order.source
+        context = {key: getattr(license.order_item.order, key) for key in ['source', 'medium', 'campaign']}
         product_id = license.order_item.product_id
         event_name = 'paid_download'
     with transaction.atomic():
-        record = Download.objects.create(user=request.user, version_id=version_id, license=license, source=source)
-        Event.objects.create(event_id=f'download:{record.pk}', name=event_name, user=request.user,
-                             product_id=product_id, source=source)
+        record = Download.objects.create(user=request.user, version_id=version_id, license=license, **context)
+        product = free_product if free_product else license.order_item.product
+        order = license.order_item.order if license else None
+        record_event(request, event_name, product=product, order=order, event_id=f'download:{record.pk}')
     response = FileResponse(io.BytesIO(bytes(asset.zip_data)), as_attachment=True,
                             filename=f'template-{product_id}-v{version_id}.zip', content_type='application/zip')
     response['X-Content-Type-Options'] = 'nosniff'

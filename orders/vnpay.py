@@ -141,7 +141,8 @@ def apply_result(fields):
                 order.paid_at = timezone.now()
                 order.save(update_fields=['status', 'paid_at'])
                 Event.objects.get_or_create(event_id=f'purchase:{order.pk}', defaults={
-                    'name': 'purchase', 'user_id': order.buyer_id, 'order': order, 'source': order.source})
+                    'name': 'purchase', 'user_id': order.buyer_id, 'order': order,
+                    **{key: getattr(order, key) for key in ['source', 'medium', 'campaign', 'session_identifier', 'device_type']}})
                 EmailDelivery.objects.get_or_create(order=order)
                 from .notifications import send_order_email
                 transaction.on_commit(lambda: send_order_email(order.pk), robust=True)

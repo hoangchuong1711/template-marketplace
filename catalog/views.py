@@ -13,6 +13,7 @@ from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods
 from accounts.models import User
 from analytics.models import AffiliateClick, AuditLog
+from analytics.tracking import record_event, session_identifier
 from .forms import CatalogFilterForm, DraftForm
 from .models import Category, Product, ProductVersion, VersionAsset
 
@@ -60,18 +61,20 @@ def catalog(request, free=False):
 
 def detail(request, slug):
     product = get_object_or_404(public_products(), slug=slug)
+    request.tracking_product_id = product.pk
+    request.seo_product = product
     code = request.GET.get('ref')
     if code:
         affiliate = User.objects.filter(affiliate_code=code, groups__name='Affiliate', is_active=True).first()
         if affiliate and affiliate.pk != product.author_id and affiliate.pk != request.user.pk:
-            if not request.session.session_key:
-                request.session.create()
+            session_id = session_identifier(request)
             now = timezone.now()
             request.session['affiliate'] = {'id': affiliate.pk, 'time': now.isoformat()}
             clicks = AffiliateClick.objects.filter(affiliate=affiliate, product=product,
-                session_identifier=request.session.session_key, occurred_at__gte=now-timedelta(minutes=30))
+                session_identifier=session_id, occurred_at__gte=now-timedelta(minutes=30))
             if not clicks.exists():
-                AffiliateClick.objects.create(affiliate=affiliate, product=product, session_identifier=request.session.session_key)
+                click = AffiliateClick.objects.create(affiliate=affiliate, product=product, session_identifier=session_id)
+                record_event(request, 'affiliate_click', product=product, event_id=f'affiliate-click:{click.pk}')
     return render(request, 'catalog/detail.html', {'title': product.current_version.title, 'product': product})
 
 

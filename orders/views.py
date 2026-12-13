@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST, require_http_methods
 from catalog.views import public_products
 from accounts.models import User
 from analytics.models import Event
+from analytics.tracking import event_context, record_event
 from catalog.models import VersionAsset
 from .models import Order, OrderItem, License
 from . import vnpay
@@ -44,8 +45,11 @@ def add_cart(request, product_id):
         messages.error(request, 'Bạn không thể mua sản phẩm của chính mình.')
     else:
         cart = request.session.get('cart', {})
+        added = str(product.pk) not in cart
         cart[str(product.pk)] = {'version': product.current_version_id, 'price': product.current_version.price_vnd}
         request.session['cart'] = cart
+        if added:
+            record_event(request, 'add_to_cart', product=product)
         messages.success(request, 'Đã thêm template vào giỏ hàng.')
     return redirect('cart')
 
@@ -116,8 +120,8 @@ def checkout(request):
                 stamp = parse_datetime(attribution.get('time', ''))
                 if stamp and timezone.is_aware(stamp) and timezone.now() - timedelta(days=30) <= stamp <= timezone.now():
                     affiliate = User.objects.filter(pk=attribution.get('id'), groups__name='Affiliate', is_active=True).exclude(pk=request.user.pk).first()
-                source = request.session.get('traffic_source', 'direct')
-                order = Order.objects.create(buyer=request.user, checkout_token=token, total_vnd=total, affiliate=affiliate, source=source)
+                context = event_context(request)
+                order = Order.objects.create(buyer=request.user, checkout_token=token, total_vnd=total, affiliate=affiliate, **context)
                 for product in products:
                     version = product.current_version
                     author_amount = version.price_vnd * 70 // 100
@@ -129,7 +133,7 @@ def checkout(request):
                         author_amount=author_amount, affiliate_amount=affiliate_amount,
                         platform_amount=version.price_vnd - author_amount - affiliate_amount)
                 attempt = vnpay.new_attempt(order)
-                Event.objects.create(event_id=f'checkout:{order.pk}', name='begin_checkout', user=request.user, order=order, source=source)
+                record_event(request, 'begin_checkout', order=order, event_id=f'checkout:{order.pk}')
             request.session['cart'] = {}
             return redirect(vnpay.payment_url(attempt, vnpay.client_ip(request)))
     return render(request, 'orders/checkout.html', {'title': 'Xác nhận đơn hàng', 'products': products,

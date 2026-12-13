@@ -12,6 +12,10 @@ class Order(models.Model):
     total_vnd = models.PositiveIntegerField()
     affiliate = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name='referred_orders')
     source = models.CharField(max_length=100, default='direct')
+    medium = models.CharField(max_length=100, blank=True)
+    campaign = models.CharField(max_length=200, blank=True)
+    session_identifier = models.CharField(max_length=64, blank=True)
+    device_type = models.CharField(max_length=10, default='unknown')
     created_at = models.DateTimeField(default=timezone.now)
     paid_at = models.DateTimeField(null=True, blank=True, db_index=True)
     is_simulated = models.BooleanField(default=False)
@@ -77,6 +81,8 @@ class Download(models.Model):
     license = models.ForeignKey(License, null=True, blank=True, on_delete=models.PROTECT)
     occurred_at = models.DateTimeField(default=timezone.now)
     source = models.CharField(max_length=100, default='direct')
+    medium = models.CharField(max_length=100, blank=True)
+    campaign = models.CharField(max_length=200, blank=True)
     is_simulated = models.BooleanField(default=False)
 
 
