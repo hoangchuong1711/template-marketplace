@@ -1,6 +1,7 @@
 import uuid
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+from django.contrib.admin.forms import AdminAuthenticationForm
 from .models import User
 
 
@@ -37,3 +38,16 @@ class LoginForm(AuthenticationForm):
 
     def clean_username(self):
         return self.cleaned_data['username'].lower()
+
+
+class AdminEmailLoginForm(AdminAuthenticationForm):
+    username = forms.EmailField(label='Email', widget=forms.EmailInput(attrs={'autofocus': True}))
+    error_messages = {
+        **AdminAuthenticationForm.error_messages,
+        'invalid_login': 'Email hoặc mật khẩu không đúng, hoặc tài khoản chưa có quyền quản trị.',
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['username'].max_length = 254
+        self.fields['username'].widget.attrs['maxlength'] = 254

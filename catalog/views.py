@@ -14,6 +14,7 @@ from django.views.decorators.http import require_http_methods
 from accounts.models import User
 from analytics.models import AffiliateClick, AuditLog
 from analytics.tracking import record_event, session_identifier
+from .storage import StorageError, save_asset_files, read_image
 from .forms import CatalogFilterForm, DraftForm
 from .models import Category, Product, ProductVersion, VersionAsset
 
@@ -116,39 +117,44 @@ def draft(request, product_id=None, version_id=None):
         if product and existing.exists():
             form.add_error('version_label', 'Phiên bản này đã tồn tại.')
         else:
-            with transaction.atomic():
-                if version:
-                    locked = ProductVersion.objects.select_for_update().get(pk=version.pk)
-                    if locked.status not in ['draft', 'rejected']:
-                        raise PermissionDenied
-                if not product:
-                    product = Product.objects.create(author=request.user, category=form.cleaned_data['category'],
-                        slug=(slugify(form.cleaned_data['title'])[:35] or 'template') + '-' + uuid.uuid4().hex[:8])
-                saved = form.save(commit=False)
-                saved.product = product
-                saved.status = 'draft'
-                saved.save()
-                zip_file = form.cleaned_data.get('zip_file')
-                image = form.cleaned_data.get('preview_image')
-                asset = VersionAsset.objects.filter(version=saved).first()
-                if zip_file:
-                    if not asset:
-                        asset = VersionAsset(version=saved)
-                    asset.zip_data, asset.sha256 = zip_file
-                if asset:
-                    if image:
-                        asset.image_data = image
-                        saved.image_path = f'/previews/{saved.pk}/'
-                        saved.save(update_fields=['image_path'])
-                    asset.save()
-                if request.POST.get('action') == 'submit':
-                    if not asset:
-                        messages.error(request, 'Đã lưu nháp. Cần upload ZIP trước khi gửi duyệt.')
+            try:
+                with transaction.atomic():
+                    if version:
+                        locked = ProductVersion.objects.select_for_update().get(pk=version.pk)
+                        if locked.status not in ['draft', 'rejected']:
+                            raise PermissionDenied
+                    if not product:
+                        product = Product.objects.create(author=request.user, category=form.cleaned_data['category'],
+                            slug=(slugify(form.cleaned_data['title'])[:35] or 'template') + '-' + uuid.uuid4().hex[:8])
+                    saved = form.save(commit=False)
+                    saved.product = product
+                    saved.status = 'draft'
+                    saved.save()
+                    zip_file = form.cleaned_data.get('zip_file')
+                    image = form.cleaned_data.get('preview_image')
+                    asset = VersionAsset.objects.filter(version=saved).first()
+                    if zip_file:
+                        if not asset:
+                            asset = VersionAsset(version=saved)
+                    if asset:
+                        save_asset_files(asset, zip_file, image)
+                        if image:
+                            saved.image_path = f'/previews/{saved.pk}/'
+                            saved.save(update_fields=['image_path'])
+                        asset.save()
+                    if request.POST.get('action') == 'submit':
+                        if not asset:
+                            messages.error(request, 'Đã lưu nháp. Cần upload ZIP trước khi gửi duyệt.')
+                        else:
+                            saved.status = 'pending_review'
+                            saved.save(update_fields=['status'])
+                            AuditLog.objects.create(actor=request.user, action='Gửi duyệt phiên bản', target=str(saved.pk), outcome='pending_review')
+                            messages.success(request, 'Đã gửi phiên bản để quản trị viên duyệt.')
                     else:
-                        saved.status = 'pending_review'
-                        saved.save(update_fields=['status'])
-                        AuditLog.objects.create(actor=request.user, action='Gửi duyệt phiên bản', target=str(saved.pk), outcome='pending_review')
-            messages.success(request, 'Đã lưu bản nháp. Bản đang bán vẫn được giữ nguyên.')
+                        messages.success(request, 'Đã lưu bản nháp. Bản đang bán vẫn được giữ nguyên.')
+            except StorageError as exc:
+                messages.error(request, str(exc))
+                return redirect('author_products')
             return redirect('author_products')
     return render(request, 'catalog/draft.html', {'title': 'Chỉnh sửa bản nháp' if version else 'Tạo phiên bản mới', 'form': form, 'account': True})
 
@@ -158,7 +164,14 @@ def preview_image(request, version_id):
     if version.status != 'approved' and not (request.user.is_authenticated and
             (request.user.is_staff or request.user.pk == version.product.author_id)):
         raise PermissionDenied
-    asset = get_object_or_404(VersionAsset.objects.only('image_data'), version=version)
-    response = HttpResponse(bytes(asset.image_data), content_type='image/jpeg')
+    asset = get_object_or_404(VersionAsset.objects.defer('zip_data'), version=version)
+    try:
+        data = read_image(asset)
+    except StorageError:
+        return HttpResponse('Không tải được ảnh. Vui lòng thử lại.', status=503)
+    if not data:
+        return HttpResponse(status=404)
+    response = HttpResponse(data, content_type='image/jpeg')
+    response['Cache-Control'] = 'private, no-store'
     response['X-Content-Type-Options'] = 'nosniff'
     return response

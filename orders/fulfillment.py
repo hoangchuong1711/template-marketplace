@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST, require_GET
 from analytics.models import Event
 from analytics.tracking import attribution, record_event
 from catalog.models import VersionAsset
+from catalog.storage import StorageError, read_zip
 from catalog.views import public_products
 from .models import License, Download
 from .signing import normalize_domain, private_key, signature_valid, sign_license
@@ -99,6 +100,10 @@ def download(request, version_id):
     if not free_product and (not license or not signature_valid(license)):
         return JsonResponse({'error': 'Bạn không có quyền tải phiên bản này.'}, status=403)
     asset = get_object_or_404(VersionAsset, version_id=version_id)
+    try:
+        zip_data = read_zip(asset)
+    except StorageError:
+        return JsonResponse({'error': 'Không tải được ZIP. Vui lòng thử lại.'}, status=503)
     if free_product:
         context = attribution(request)
         license = None
@@ -113,7 +118,7 @@ def download(request, version_id):
         product = free_product if free_product else license.order_item.product
         order = license.order_item.order if license else None
         record_event(request, event_name, product=product, order=order, event_id=f'download:{record.pk}')
-    response = FileResponse(io.BytesIO(bytes(asset.zip_data)), as_attachment=True,
+    response = FileResponse(io.BytesIO(zip_data), as_attachment=True,
                             filename=f'template-{product_id}-v{version_id}.zip', content_type='application/zip')
     response['X-Content-Type-Options'] = 'nosniff'
     response['Cache-Control'] = 'private, no-store'

@@ -4,6 +4,7 @@ from django.http import HttpResponse
 from django.urls import path
 from django.shortcuts import render
 from accounts import views as accounts
+from accounts.forms import AdminEmailLoginForm
 from catalog import views as catalog
 from orders import views as orders
 from orders import vnpay
@@ -13,6 +14,7 @@ from analytics import views as analytics
 from analytics import tracking
 from catalog import seo
 
+admin.site.login_form = AdminEmailLoginForm
 admin.site.site_header = 'FolioMarket · Quản trị dữ liệu'
 admin.site.site_title = 'FolioMarket Admin'
 admin.site.index_title = 'Quản lý dữ liệu và quyền truy cập'

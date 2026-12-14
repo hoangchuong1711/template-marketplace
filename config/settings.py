@@ -110,3 +110,13 @@ VNPAY_EXPIRE_MINUTES = int(os.environ.get('VNPAY_EXPIRE_MINUTES', '15'))
 MAX_DEMO_ZIP_BYTES = 5 * 1024 * 1024
 DEMO_MODE = DEBUG and os.environ.get('DEMO_MODE', 'False').lower() == 'true'
 STAGING_SEED_ENABLED = os.environ.get('STAGING_SEED_ENABLED', '').lower() == 'true'
+
+# File bytes can move to Supabase while business data stays in DATABASE_URL.
+ASSET_STORAGE = os.environ.get('ASSET_STORAGE', 'database')
+SUPABASE_URL = os.environ.get('SUPABASE_URL', '').rstrip('/')
+SUPABASE_STORAGE_BUCKET = os.environ.get('SUPABASE_STORAGE_BUCKET', 'foliomarket-assets')
+SUPABASE_SECRET_KEY = os.environ.get('SUPABASE_SECRET_KEY', '')
+if ASSET_STORAGE not in {'database', 'supabase'}:
+    raise ImproperlyConfigured('ASSET_STORAGE phải là database hoặc supabase.')
+if ASSET_STORAGE == 'supabase' and not (SUPABASE_URL and SUPABASE_SECRET_KEY and SUPABASE_STORAGE_BUCKET):
+    raise ImproperlyConfigured('Thiếu cấu hình Supabase Storage.')
